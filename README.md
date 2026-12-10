@@ -208,6 +208,10 @@ Body, empty socket         -> Body.png
 
 Node names and labels are not used. Each socket of a node gets its own file.
 
+Blender 5.3 stores the compositor as a stack of effects. The add-on scans every
+effect enabled for rendering and reads the File Output nodes from all of them;
+an effect disabled for rendering is skipped.
+
 ## Output modes
 
 | Mode | Writes |

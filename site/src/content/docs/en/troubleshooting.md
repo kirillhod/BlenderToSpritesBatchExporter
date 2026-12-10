@@ -66,7 +66,7 @@ A File Output node writes its own format. If the node writes EXR and the main fo
 
 ### A File Output node is skipped
 
-The node may be disconnected, may collide with another node or may be excluded by **Only Connected Nodes**. Check the node list in **Output & Naming** and the Problems panel.
+The node may be disconnected, may collide with another node, may belong to a compositor effect disabled for rendering in Blender 5.3, or may be excluded by **Only Connected Nodes**. Check the node list in **Output & Naming** and the Problems panel.
 
 ### Overwrite Ask does not prompt in background mode
 

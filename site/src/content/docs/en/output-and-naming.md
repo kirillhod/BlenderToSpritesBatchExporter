@@ -75,6 +75,8 @@ Names are sanitized for the filesystem. Unknown tokens and names that become `un
 
 When **Use File Output Nodes** is on, the add-on finds connected File Output nodes and plans one output per node. **Only Connected Nodes** ignores disconnected nodes that would never write a file.
 
+Blender 5.3 stores the compositor as a stack of effects, each with its own node group. The add-on scans every effect enabled for rendering and collects File Output nodes from all of them; an effect disabled for rendering is skipped.
+
 ### Node output layout
 
 | Layout | Result |

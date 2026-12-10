@@ -48,6 +48,7 @@ The same padded canvas is used for every view and every animation frame of a col
 **Preview** switches the 3D View to camera view for the active target. It uses the resolved canvas, framing and overrides, hides other collections, keeps lights and writes no files.
 
 - Preview follows the active target row and any override change.
+- Framing, padding, pixel scale and resolution changes refit the preview immediately while you drag them.
 - A target hidden in the Outliner is shown while previewed; both viewport hide states are restored on exit.
 - **Exit Preview**, leaving camera view, saving or unloading the add-on restores the camera, resolution and visibility.
 - Preview is a viewport mode, not a render. Use Material Preview or Rendered shading to see materials.

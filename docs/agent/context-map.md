@@ -71,7 +71,7 @@ re-exports `core.*`; `core.*` never imports `ui` or `operators`.
 | `core/tasks.py` | expand collections and views into `RenderTask` objects |
 | `core/naming.py` | strict `{collection}` / `{axis}` templates and token errors |
 | `core/job.py` | problems, analysis token, preflight, `BatchJob`, report |
-| `core/output.py` | main-render paths, collisions, File Output node plans |
+| `core/output.py` | main-render paths, collisions, File Output node plans (5.2 node group and 5.3 effects stack) |
 | `core/preview.py` | viewport preview state, camera view, isolation and refresh |
 | `core/animation.py` | action discovery, owner slots, frame ranges, apply and restore |
 | `core/presets.py` | built-in and JSON presets |
