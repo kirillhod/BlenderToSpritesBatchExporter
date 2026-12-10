@@ -1769,6 +1769,169 @@ def run_animation_canvas_test():
     os.rmdir(out_dir)
 
 
+def run_animation_export_test():
+    """Two actions render every sampled frame, report it and restore the scene."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    set_engine(scene)
+    body = make_collection("Body")
+    walker = add_cube(body, "Walker")
+    runner = add_cube(body, "Runner", (2.0, 0.0, 0.0))
+
+    walk = bpy.data.actions.new("Walk")
+    walker.animation_data_create()
+    walker.animation_data.action = walk
+    walker.keyframe_insert(data_path="location", frame=1)
+    walker.location.x = 2.0
+    walker.keyframe_insert(data_path="location", frame=3)
+    run = bpy.data.actions.new("Run")
+    runner.animation_data_create()
+    runner.animation_data.action = run
+    runner.keyframe_insert(data_path="location", frame=5)
+    runner.location.y = 2.0
+    runner.keyframe_insert(data_path="location", frame=7)
+    scene.frame_set(1)
+
+    out_dir = tempfile.mkdtemp(prefix="bts_animation_export_")
+    rd = scene.render
+    settings = scene.bts_settings
+    settings.output_dir = out_dir
+    settings.file_format = "PNG"
+    settings.color_mode = "RGBA"
+    settings.color_depth = "8"
+    settings.use_compositor_nodes = False
+    settings.export_source = "ALL"
+    settings.isolation_mode = "EXCLUDE"
+    settings.keep_lights = False
+    settings.skip_empty = True
+    settings.overwrite_policy = "OVERWRITE"
+    settings.view_top = True
+    settings.view_bottom = False
+    settings.view_front = False
+    settings.view_back = False
+    settings.view_right = False
+    settings.view_left = False
+    settings.padding_mode = "PIXELS"
+    settings.padding_pixels = 0
+    settings.pixels_per_unit = 16.0
+    settings.resolution_multiple = 1
+    settings.square_output = False
+    settings.min_resolution = 1
+    settings.max_resolution = 0
+    settings.animation_frame_step = 1
+    settings.export_animations = True
+
+    frame_before = scene.frame_current
+    walk_slot = walker.animation_data.action_slot
+    run_slot = runner.animation_data.action_slot
+    camera_before = scene.camera
+    resolution_before = (rd.resolution_x, rd.resolution_y)
+
+    analysis, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    target = analysis.targets[0]
+    check(not analysis.errors, "Animation export preflight errors: %r" % (analysis.problems,))
+    check(target.frame_count == 6, "Target animation frames: %r" % (target.frame_count,))
+    check(
+        len(analysis.tasks) == 6,
+        "Expanded animation tasks: %r" % (len(analysis.tasks),),
+    )
+    check(
+        analysis.planned_task_count == 6,
+        "Planned animation tasks: %r" % (analysis.planned_task_count,),
+    )
+
+    job = logic.BatchJob(bpy.context, settings, analysis)
+    result = job.run()
+    check(result.rendered == 6, "Rendered animation frames: %r" % (result.rendered,))
+    check(result.failed == 0, "Animation render failures: %r" % (result.failed,))
+    check(
+        len(result.task_files) == 6,
+        "Animation file reports: %r" % (len(result.task_files),),
+    )
+    reported = {
+        (entry[1], entry[3])
+        for entry in result.task_files
+        if len(entry) == 5
+    }
+    check(
+        reported
+        == {
+            ("Walk", 1),
+            ("Walk", 2),
+            ("Walk", 3),
+            ("Run", 5),
+            ("Run", 6),
+            ("Run", 7),
+        },
+        "Animation file labels: %r" % (reported,),
+    )
+    check(
+        scene.frame_current == frame_before,
+        "Animation export changed the frame: %r" % (scene.frame_current,),
+    )
+    check(
+        walker.animation_data.action is walk
+        and walker.animation_data.action_slot == walk_slot,
+        "Animation export changed the Walk action or slot",
+    )
+    check(
+        runner.animation_data.action is run
+        and runner.animation_data.action_slot == run_slot,
+        "Animation export changed the Run action or slot",
+    )
+    check(scene.camera == camera_before, "Animation export kept the temporary camera")
+    check(
+        (rd.resolution_x, rd.resolution_y) == resolution_before,
+        "Animation export changed the render resolution",
+    )
+    check(
+        "Walk" in settings.last_report and "frame 2" in settings.last_report,
+        "Animation report does not list actions and frames",
+    )
+
+    image = bpy.data.images.load(result.files[0])
+    check(
+        tuple(image.size) == (target.frame.res_x, target.frame.res_y),
+        "Rendered animation size: %r vs %r"
+        % (tuple(image.size), (target.frame.res_x, target.frame.res_y)),
+    )
+    bpy.data.images.remove(image)
+
+    cancelled = logic.BatchJob(bpy.context, settings, analysis)
+    check(cancelled.start(), "Cancel job did not start")
+    original_render = cancelled._render_task
+
+    def render_then_cancel(task, collection):
+        original_render(task, collection)
+        cancelled.request_cancel()
+
+    cancelled._render_task = render_then_cancel
+    cancelled.step()
+    cancel_result = cancelled.finish()
+    check(cancel_result.cancelled, "Cancel did not report cancellation")
+    check(
+        cancel_result.rendered == 1,
+        "Cancel rendered %r animation frames" % (cancel_result.rendered,),
+    )
+    check(
+        scene.frame_current == frame_before,
+        "Cancel changed the frame: %r" % (scene.frame_current,),
+    )
+    check(
+        walker.animation_data.action is walk
+        and runner.animation_data.action is run,
+        "Cancel did not restore the actions",
+    )
+    check(scene.camera == camera_before, "Cancel kept the temporary camera")
+
+    for name in os.listdir(out_dir):
+        os.remove(os.path.join(out_dir, name))
+    os.rmdir(out_dir)
+
+
 def run_ui_draw_probe():
     """Call every panel draw path without a real UI layout."""
     from blender_to_sprites_batch_exporter import ui
@@ -2138,6 +2301,7 @@ def run_test():
     run_animation_property_test()
     run_animation_discovery_test()
     run_animation_canvas_test()
+    run_animation_export_test()
     run_multi_view_export_test()
     run_view_override_export_test()
     run_override_export_test()

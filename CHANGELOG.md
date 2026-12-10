@@ -14,6 +14,10 @@ All notable changes to the project. Versions follow semantic versioning.
 - Animation preflight samples every action frame and uses the union bounds as
   the collection canvas, so all frames share one size. Analyze reports actions,
   frames and tasks and restores the scene.
+- Animation tasks render every action, view and sampled frame. Each task applies
+  its action and frame, reports the collection, action, axis and frame, and the
+  job restores actions, slots, NLA state, frame, camera and render settings when
+  it finishes or is cancelled.
 
 ### Changed
 - The Always Include block is a collapsed section with the collection count in

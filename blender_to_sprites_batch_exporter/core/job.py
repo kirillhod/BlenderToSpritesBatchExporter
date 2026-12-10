@@ -739,6 +739,7 @@ def _run_preflight(context, settings, allow_existing=False):
     name_notes = set()
     name_errors = set()
     task_names = []
+    task_keys = []
     for collection, _bounds, _action_refs in measured:
         axes = axes_by_name.get(collection.name, ())
         name_axes = axes or ("",)
@@ -747,6 +748,7 @@ def _run_preflight(context, settings, allow_existing=False):
                 collection.name, axis, len(axes), name_template
             )
             task_names.append(result.text)
+            task_keys.append((collection.name, axis))
             name_notes.update(result.notes)
             for error in result.errors:
                 name_errors.add((collection.name, error))
@@ -779,6 +781,7 @@ def _run_preflight(context, settings, allow_existing=False):
 
     main_plans = []
     main_plan_by_name = {}
+    main_plan_by_key = {}
     conflicts = []
     if not node_only:
         main_plans = plan_output_paths(task_names, settings, formatted=True)
@@ -808,6 +811,7 @@ def _run_preflight(context, settings, allow_existing=False):
             problems.add("WARNING", "overwrite", message)
         conflicts.extend(main_conflicts)
         main_plan_by_name = {plan.collection: plan for plan in main_plans}
+        main_plan_by_key = dict(zip(task_keys, main_plans))
 
     node_plans = []
     node_plans_by_collection = {name: [] for name in task_names}
@@ -948,9 +952,11 @@ def _run_preflight(context, settings, allow_existing=False):
             )
 
     tasks = expand_tasks(built_targets)
-    for task, plan in zip(tasks, main_plans):
-        task.output_plan = plan
-    for task, output_name in zip(tasks, task_names):
+    output_name_by_key = dict(zip(task_keys, task_names))
+    for task in tasks:
+        key = (getattr(task.collection, "name", ""), task.axis)
+        task.output_plan = main_plan_by_key.get(key)
+        output_name = output_name_by_key.get(key)
         task.node_plans = list(node_plans_by_collection.get(output_name, []))
         if task.output_plan is not None and task.output_plan.skipped:
             task.skip_reason = task.output_plan.skip_reason
@@ -1078,6 +1084,9 @@ class BatchJob:
         self._progress_started = False
         self._start_time = 0.0
         self._sync_suppressed = False
+        self._animation_snapshot = None
+        self._orig_frame = None
+        self._orig_subframe = 0.0
 
     # --------------------------------------------------------
     def _report(self, severity, message):
@@ -1086,6 +1095,23 @@ class BatchJob:
         self._reported.add(message)
         if self.operator is not None:
             self.operator.report({severity}, message)
+
+    def _task_label(self, task, collection):
+        parts = [collection.name]
+        action_name = getattr(task, "action_name", "")
+        if action_name:
+            parts.append(action_name)
+        if task.axis:
+            parts.append(task.axis)
+        if task.frame is not None:
+            parts.append(f"frame {task.frame}")
+        return " ".join(parts)
+
+    def _set_original_frame(self):
+        if self._orig_frame is not None:
+            self.scene.frame_set(
+                self._orig_frame, subframe=self._orig_subframe
+            )
 
     def request_cancel(self):
         self.cancel_requested = True
@@ -1129,6 +1155,17 @@ class BatchJob:
         # Tasks without a canvas were counted as skipped in __init__.
         if self._total == 0:
             return False
+
+        self._orig_frame = self.scene.frame_current
+        self._orig_subframe = float(
+            getattr(self.scene, "frame_subframe", 0.0) or 0.0
+        )
+        owners = []
+        for target in getattr(self.analysis, "targets", ()) or ():
+            for ref in getattr(target, "action_plans", ()) or ():
+                owners.extend(ref.owner_objects)
+        if owners:
+            self._animation_snapshot = snapshot_animation(owners)
 
         from .scene import (
             extend_keep_with_lights,
@@ -1235,22 +1272,61 @@ class BatchJob:
             self.context.window_manager.progress_update(self._index)
             return self._index < self._total
 
-        for task in tasks:
+        for _action_key, action_group in groupby(
+            tasks,
+            key=lambda task: id(task.action) if task.action is not None else None,
+        ):
+            group_tasks = list(action_group)
+            if not group_tasks:
+                continue
+            if group_tasks[0].action is not None:
+                if any(not task.skip_reason for task in group_tasks):
+                    try:
+                        apply_action(group_tasks[0].action)
+                    except Exception as exc:  # noqa: BLE001
+                        failed = sum(
+                            1 for task in group_tasks if not task.skip_reason
+                        )
+                        self.result.failed += failed
+                        self._report(
+                            "WARNING",
+                            "Could not apply action '%s' for '%s': %s"
+                            % (
+                                group_tasks[0].action_name,
+                                collection.name,
+                                exc,
+                            ),
+                        )
+                        continue
+            else:
+                try:
+                    self._set_original_frame()
+                except Exception as exc:  # noqa: BLE001
+                    self._report(
+                        "WARNING",
+                        f"Could not restore the original frame: {exc}",
+                    )
+            for task in group_tasks:
+                if self.cancel_requested:
+                    self.result.cancelled = True
+                    break
+                if task.skip_reason:
+                    self.result.skipped += 1
+                    continue
+                try:
+                    if task.frame is not None:
+                        self.scene.frame_set(task.frame)
+                    self._render_task(task, collection)
+                except Exception as exc:  # noqa: BLE001
+                    self.result.failed += 1
+                    self._report(
+                        "WARNING",
+                        "Render failed for '%s': %s"
+                        % (self._task_label(task, collection), exc),
+                    )
             if self.cancel_requested:
                 self.result.cancelled = True
                 break
-            if task.skip_reason:
-                self.result.skipped += 1
-                continue
-            try:
-                self._render_task(task, collection)
-            except Exception as exc:  # noqa: BLE001
-                self.result.failed += 1
-                axis = f" {task.axis}" if task.axis else ""
-                self._report(
-                    "WARNING",
-                    f"Render failed for '{collection.name}{axis}': {exc}",
-                )
         self.context.window_manager.progress_update(self._index)
         return self._index < self._total
 
@@ -1267,12 +1343,13 @@ class BatchJob:
         rd.resolution_x = canvas.res_x
         rd.resolution_y = canvas.res_y
         target = getattr(tasks[0], "target", None)
+        view_count = len(getattr(target, "axes", ()) or ())
         item = get_target_item(settings, collection.name)
         if item is not None:
             item.size_status = format_target_status(
                 canvas.res_x,
                 canvas.res_y,
-                view_count=len(tasks),
+                view_count=view_count,
                 frame_count=int(getattr(target, "frame_count", 0) or 0),
             )
 
@@ -1403,23 +1480,35 @@ class BatchJob:
             self.result.rendered += 1
         except Exception as exc:  # noqa: BLE001
             self.result.failed += 1
-            axis_label = f" {task.axis}" if task.axis else ""
             self._report(
                 "WARNING",
-                f"Render failed for '{collection.name}{axis_label}': {exc}",
+                "Render failed for '%s': %s"
+                % (self._task_label(task, collection), exc),
             )
             return
 
         if plan is not None and not plan.skipped:
             self.result.files.append(plan.path)
             self.result.task_files.append(
-                (collection.name, task.axis, plan.path)
+                (
+                    collection.name,
+                    task.action_name,
+                    task.axis,
+                    task.frame,
+                    plan.path,
+                )
             )
         for node_plan in task.node_plans:
             if not node_plan.skipped:
                 self.result.files.append(node_plan.path)
                 self.result.task_files.append(
-                    (collection.name, task.axis, node_plan.path)
+                    (
+                        collection.name,
+                        task.action_name,
+                        task.axis,
+                        task.frame,
+                        node_plan.path,
+                    )
                 )
 
     def _render_extensions(self):
@@ -1457,6 +1546,17 @@ class BatchJob:
 
         restore_failures = []
         try:
+            try:
+                if self._animation_snapshot is not None:
+                    restore_animation(self._animation_snapshot)
+                if self._orig_frame is not None:
+                    self.scene.frame_set(
+                        self._orig_frame, subframe=self._orig_subframe
+                    )
+                    self.context.view_layer.update()
+            except Exception as exc:  # noqa: BLE001
+                restore_failures.append("animation: %s" % exc)
+
             if self.analysis.using_nodes and self._node_snapshots:
                 live_nodes = collect_file_outputs(
                     self.scene,
@@ -1611,10 +1711,26 @@ def format_job_report(result, analysis=None):
     lines.append("")
     lines.append("Files:")
     if result.task_files:
-        lines.extend(
-            f"  {name} [{axis}]: {path}" if axis else f"  {name}: {path}"
-            for name, axis, path in result.task_files
-        )
+        for entry in result.task_files:
+            if len(entry) == 5:
+                name, action, axis, frame, path = entry
+                details = []
+                if action:
+                    details.append(action)
+                if axis:
+                    details.append(axis)
+                if frame is not None:
+                    details.append("frame %d" % frame)
+                label = name
+                if details:
+                    label += " [" + " ".join(details) + "]"
+                lines.append(f"  {label}: {path}")
+            else:
+                name, axis, path = entry
+                if axis:
+                    lines.append(f"  {name} [{axis}]: {path}")
+                else:
+                    lines.append(f"  {name}: {path}")
     elif result.files:
         lines.extend(f"  {path}" for path in result.files)
     else:

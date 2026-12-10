@@ -1434,6 +1434,88 @@ class TargetResolverTest(unittest.TestCase):
         self.assertEqual(resolved.camera_axis, "TOP")
 
 
+class AnimationTaskTest(unittest.TestCase):
+    def test_expands_action_axis_frame_order(self):
+        walk = SimpleNamespace(
+            action=SimpleNamespace(name="Walk"), frames=(1, 2)
+        )
+        run = SimpleNamespace(action=SimpleNamespace(name="Run"), frames=(5,))
+        target = SimpleNamespace(
+            collection=SimpleNamespace(name="Body"),
+            axes=("TOP", "FRONT"),
+            frame="canvas",
+            output_plan=None,
+            node_plans=(),
+            skip_reason="",
+            action_plans=(walk, run),
+        )
+
+        tasks = logic.expand_tasks([target])
+
+        self.assertEqual(
+            [(task.action_name, task.axis, task.frame) for task in tasks],
+            [
+                ("Walk", "TOP", 1),
+                ("Walk", "TOP", 2),
+                ("Walk", "FRONT", 1),
+                ("Walk", "FRONT", 2),
+                ("Run", "TOP", 5),
+                ("Run", "FRONT", 5),
+            ],
+        )
+        self.assertTrue(all(task.canvas == "canvas" for task in tasks))
+        self.assertTrue(all(task.target is target for task in tasks))
+
+    def test_still_target_has_no_action_or_frame(self):
+        target = SimpleNamespace(
+            collection=SimpleNamespace(name="Body"),
+            axes=("TOP", "FRONT"),
+            frame="canvas",
+            output_plan=None,
+            node_plans=(),
+            skip_reason="",
+            action_plans=(),
+        )
+
+        tasks = logic.expand_tasks([target])
+
+        self.assertEqual(
+            [(task.action_name, task.axis, task.frame) for task in tasks],
+            [("", "TOP", None), ("", "FRONT", None)],
+        )
+
+    def test_empty_views_or_frames_produce_one_skipped_task(self):
+        no_views = SimpleNamespace(
+            collection=SimpleNamespace(name="Body"),
+            axes=(),
+            frame="canvas",
+            output_plan=None,
+            node_plans=(),
+            skip_reason="",
+            action_plans=(),
+        )
+        self.assertEqual(
+            logic.expand_tasks([no_views])[0].skip_reason, "no views"
+        )
+
+        empty_action = SimpleNamespace(
+            action=SimpleNamespace(name="Walk"), frames=()
+        )
+        no_frames = SimpleNamespace(
+            collection=SimpleNamespace(name="Body"),
+            axes=("TOP",),
+            frame="canvas",
+            output_plan=None,
+            node_plans=(),
+            skip_reason="",
+            action_plans=(empty_action,),
+        )
+        task = logic.expand_tasks([no_frames])[0]
+        self.assertEqual(task.skip_reason, "no frames")
+        self.assertIsNone(task.action)
+        self.assertIsNone(task.frame)
+
+
 class JobReportTest(unittest.TestCase):
     def test_reports_only_active_override_groups(self):
         result = logic.JobResult(files=["Body.png"])
