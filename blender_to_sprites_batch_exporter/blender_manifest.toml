@@ -6,5 +6,6 @@ tagline = "Batch render collections to sprites with an auto-fitted camera"
 maintainer = "kirillhod"
 type = "add-on"
 tags = ["Import-Export", "Render"]
+website = "https://kirillhod.github.io/BlenderToSpritesBatchExporter/"
 blender_version_min = "5.2.0"
 license = ["SPDX:GPL-3.0-or-later"]

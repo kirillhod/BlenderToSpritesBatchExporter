@@ -1,0 +1,56 @@
+---
+import { localizePath, t, type Lang } from '../i18n/ui';
+
+type Props = {
+  lang: Lang;
+  path: string;
+};
+
+const { lang, path } = Astro.props;
+const manualActive = path === 'manual' || path.startsWith('manual/');
+const switchLabel = lang === 'en' ? 'RU' : 'EN';
+const switchTarget = lang === 'en' ? 'ru' : 'en';
+---
+
+<header class="site-header" data-lang={lang} lang={lang} data-pagefind-ignore>
+  <div class="wrap header-inner">
+    <a class="brand" href={localizePath('', lang)}>
+      {t(lang, 'site.name')}
+    </a>
+
+    <nav class="site-nav" aria-label={t(lang, 'nav.manual')}>
+      <a
+        class="nav-link"
+        href={localizePath('manual', lang)}
+        aria-current={manualActive ? 'page' : undefined}
+      >
+        {t(lang, 'nav.manual')}
+      </a>
+    </nav>
+
+    <div class="header-actions">
+      <button
+        class="icon-button"
+        type="button"
+        data-search-open
+        aria-label={t(lang, 'nav.search')}
+        title={t(lang, 'nav.search')}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M16.5 16.5 21 21"></path>
+        </svg>
+      </button>
+      <button
+        class="lang-switch"
+        type="button"
+        data-lang-toggle
+        data-target-lang={switchTarget}
+        aria-label={`${t(lang, 'nav.language')}: ${switchLabel}`}
+        title={`${t(lang, 'nav.language')}: ${switchLabel}`}
+      >
+        {switchLabel}
+      </button>
+    </div>
+  </div>
+</header>

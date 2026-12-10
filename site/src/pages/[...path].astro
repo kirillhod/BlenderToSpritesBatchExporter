@@ -1,0 +1,139 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DocsPage from '../components/DocsPage.astro';
+import LandingContent from '../components/LandingContent.astro';
+import LegalContent from '../components/LegalContent.astro';
+import ManualContent from '../components/ManualContent.astro';
+import { t } from '../i18n/ui';
+
+type PageKind = 'home' | 'manual' | 'docs' | 'legal';
+
+type DocsEntries = {
+  en?: CollectionEntry<'docs'>;
+  ru?: CollectionEntry<'docs'>;
+};
+
+type PageProps = {
+  kind: PageKind;
+  slug?: string;
+  entries?: DocsEntries;
+};
+
+export async function getStaticPaths() {
+  const docs = await getCollection('docs');
+  const byLang = {
+    en: new Map<string, CollectionEntry<'docs'>>(),
+    ru: new Map<string, CollectionEntry<'docs'>>(),
+  };
+
+  for (const entry of docs) {
+    const [lang, ...slugParts] = entry.id.split('/');
+    const slug = slugParts.join('/');
+    if (lang === 'en' || lang === 'ru') {
+      byLang[lang].set(slug, entry);
+    }
+  }
+
+  const slugs = [...byLang.en.entries()]
+    .sort(([, a], [, b]) => a.data.order - b.data.order)
+    .map(([slug]) => slug);
+
+  const paths: Array<{ params: { path: string | undefined }; props: PageProps }> = [
+    { params: { path: undefined }, props: { kind: 'home' } },
+    { params: { path: 'manual' }, props: { kind: 'manual' } },
+    { params: { path: 'legal' }, props: { kind: 'legal' } },
+  ];
+
+  for (const slug of slugs) {
+    const en = byLang.en.get(slug);
+    if (!en) continue;
+    paths.push({
+      params: { path: `manual/${slug}` },
+      props: {
+        kind: 'docs',
+        slug,
+        entries: { en, ru: byLang.ru.get(slug) ?? en },
+      },
+    });
+  }
+
+  return paths;
+}
+
+const { kind, slug, entries } = Astro.props as PageProps;
+
+const titleEn =
+  kind === 'docs' && entries?.en
+    ? entries.en.data.title
+    : kind === 'manual'
+      ? t('en', 'manual.title')
+      : kind === 'legal'
+        ? t('en', 'legal.title')
+        : t('en', 'landing.title');
+const titleRu =
+  kind === 'docs' && entries?.ru
+    ? entries.ru.data.title
+    : kind === 'manual'
+      ? t('ru', 'manual.title')
+      : kind === 'legal'
+        ? t('ru', 'legal.title')
+        : t('ru', 'landing.title');
+const descriptionEn =
+  kind === 'docs' && entries?.en
+    ? entries.en.data.description
+    : kind === 'manual'
+      ? t('en', 'manual.lead')
+      : kind === 'legal'
+        ? t('en', 'legal.lead')
+        : t('en', 'landing.lead');
+const descriptionRu =
+  kind === 'docs' && entries?.ru
+    ? entries.ru.data.description
+    : kind === 'manual'
+      ? t('ru', 'manual.lead')
+      : kind === 'legal'
+        ? t('ru', 'legal.lead')
+        : t('ru', 'landing.lead');
+const path =
+  kind === 'docs' && slug
+    ? `manual/${slug}`
+    : kind === 'manual'
+      ? 'manual'
+      : kind === 'legal'
+        ? 'legal'
+        : '';
+---
+
+<BaseLayout
+  titleEn={titleEn}
+  titleRu={titleRu}
+  descriptionEn={descriptionEn}
+  descriptionRu={descriptionRu}
+  path={path}
+>
+  {kind === 'home' && (
+    <>
+      <LandingContent lang="en" />
+      <LandingContent lang="ru" />
+    </>
+  )}
+  {kind === 'manual' && (
+    <>
+      <ManualContent lang="en" />
+      <ManualContent lang="ru" />
+    </>
+  )}
+  {kind === 'legal' && (
+    <>
+      <LegalContent lang="en" />
+      <LegalContent lang="ru" />
+    </>
+  )}
+  {kind === 'docs' && slug && entries?.en && entries.ru && (
+    <>
+      <DocsPage lang="en" slug={slug} entry={entries.en} />
+      <DocsPage lang="ru" slug={slug} entry={entries.ru} />
+    </>
+  )}
+</BaseLayout>

@@ -1,0 +1,153 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import { base, localizePath, t } from '../i18n/ui';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+type Props = {
+  titleEn: string;
+  titleRu: string;
+  descriptionEn: string;
+  descriptionRu: string;
+  path: string;
+  noindex?: boolean;
+  bodyClass?: string;
+};
+
+const {
+  titleEn,
+  titleRu,
+  descriptionEn,
+  descriptionRu,
+  path,
+  noindex = false,
+  bodyClass = '',
+} = Astro.props;
+
+const site = Astro.site ?? new URL('https://kirillhod.github.io');
+const canonical = new URL(localizePath(path, 'en'), site).href;
+const fullTitleEn =
+  path === ''
+    ? `${titleEn} — ${t('en', 'site.title')}`
+    : `${titleEn} — ${t('en', 'site.name')}`;
+const fullTitleRu =
+  path === ''
+    ? `${titleRu} — ${t('ru', 'site.title')}`
+    : `${titleRu} — ${t('ru', 'site.name')}`;
+---
+
+<!doctype html>
+<html
+  lang="en"
+  data-locale="en"
+  data-locale-mode="auto"
+  data-title-en={fullTitleEn}
+  data-title-ru={fullTitleRu}
+  data-description-en={descriptionEn}
+  data-description-ru={descriptionRu}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitleEn}</title>
+    <meta name="description" content={descriptionEn} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitleEn} />
+    <meta property="og:description" content={descriptionEn} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ru_RU" />
+    <meta property="og:site_name" content={t('en', 'site.title')} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitleEn} />
+    <meta name="twitter:description" content={descriptionEn} />
+    <meta name="theme-color" content="#1d1d1d" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const modes = ['auto', 'en', 'ru'];
+        let stored = null;
+        try {
+          stored = localStorage.getItem('bts-locale');
+        } catch (_) {
+          stored = null;
+        }
+        const mode = modes.includes(stored) ? stored : 'auto';
+        const languages =
+          navigator.languages && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language || 'en'];
+        let detected = 'en';
+        for (const language of languages) {
+          const tag = String(language).toLowerCase();
+          if (tag.startsWith('ru')) {
+            detected = 'ru';
+            break;
+          }
+          if (tag.startsWith('en')) {
+            detected = 'en';
+            break;
+          }
+        }
+        const locale = mode === 'auto' ? detected : mode;
+        root.dataset.locale = locale;
+        root.dataset.localeMode = mode;
+        root.lang = locale;
+        const title = locale === 'ru' ? root.dataset.titleRu : root.dataset.titleEn;
+        const description =
+          locale === 'ru'
+            ? root.dataset.descriptionRu
+            : root.dataset.descriptionEn;
+        if (title) document.title = title;
+        if (description) {
+          document
+            .querySelector('meta[name="description"]')
+            ?.setAttribute('content', description);
+          document
+            .querySelector('meta[property="og:title"]')
+            ?.setAttribute('content', title || '');
+          document
+            .querySelector('meta[property="og:description"]')
+            ?.setAttribute('content', description);
+          document
+            .querySelector('meta[name="twitter:title"]')
+            ?.setAttribute('content', title || '');
+          document
+            .querySelector('meta[name="twitter:description"]')
+            ?.setAttribute('content', description);
+        }
+      })();
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">
+      <span data-lang="en">Skip to content</span>
+      <span data-lang="ru">Перейти к содержимому</span>
+    </a>
+    <div id="live-region" class="sr-only" aria-live="polite"></div>
+    <Header lang="en" path={path} />
+    <Header lang="ru" path={path} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang="en" />
+    <Footer lang="ru" />
+    <SearchDialog lang="en" />
+    <SearchDialog lang="ru" />
+    <script>
+      import '../scripts/site';
+    </script>
+  </body>
+</html>

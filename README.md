@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/kirillhod/BlenderToSpritesBatchExporter/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/kirillhod/BlenderToSpritesBatchExporter?sort=semver&label=release"></a> <a href="https://docs.blender.org/manual/en/5.2/"><img alt="Blender 5.2 or newer" src="https://img.shields.io/badge/Blender-5.2%2B-orange"></a> <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a></p>
 
-<p align="center"><a href="#features">Features</a> · <a href="#requirements">Requirements</a> · <a href="#installation">Installation</a> · <a href="#quick-start">Quick start</a> · <a href="#collections">Collections</a> · <a href="#preview">Preview</a> · <a href="#canvas-grid">Canvas Grid</a> · <a href="#animation">Animation</a> · <a href="#presets">Presets</a> · <a href="#license">License</a></p>
+<p align="center"><a href="#features">Features</a> · <a href="#requirements">Requirements</a> · <a href="#installation">Installation</a> · <a href="#quick-start">Quick start</a> · <a href="https://kirillhod.github.io/BlenderToSpritesBatchExporter/">Manual</a> · <a href="#collections">Collections</a> · <a href="#preview">Preview</a> · <a href="#canvas-grid">Canvas Grid</a> · <a href="#animation">Animation</a> · <a href="#presets">Presets</a> · <a href="#license">License</a></p>
 
 ---
 
@@ -12,6 +12,11 @@ with an
 [orthographic camera](https://docs.blender.org/manual/en/5.2/render/cameras.html),
 renders it alone and saves it as a separate file. It is made for 2D games,
 pixel art, isometric assets and any workflow that needs many clean renders.
+
+Read the full manual at
+**[kirillhod.github.io/BlenderToSpritesBatchExporter](https://kirillhod.github.io/BlenderToSpritesBatchExporter/)**.
+It covers collections, views, animation, naming, File Output nodes, presets and
+troubleshooting in English and Russian.
 
 ## Features
 
@@ -224,6 +229,8 @@ The add-on code is in `blender_to_sprites_batch_exporter/`.
 ./tests/run_unit_tests.ps1      # unit tests, Blender-free
 ./tests/run_tests.ps1           # Blender smoke suite
 ./tools/build_zip.ps1           # release zip
+npm ci --prefix site            # documentation dependencies
+npm --prefix site run build     # static documentation site
 ```
 
 ## License

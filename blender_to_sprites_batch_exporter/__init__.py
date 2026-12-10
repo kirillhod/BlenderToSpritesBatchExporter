@@ -6,6 +6,8 @@ bl_info = {
     "location": "View3D > Sidebar (N) > Batch Export",
     "description": "Batch render collections to sprites with an auto-fitted orthographic camera.",
     "category": "Import-Export",
+    "doc_url": "https://kirillhod.github.io/BlenderToSpritesBatchExporter/",
+    "tracker_url": "https://github.com/kirillhod/BlenderToSpritesBatchExporter/issues",
 }
 
 import bpy

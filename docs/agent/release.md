@@ -56,3 +56,12 @@ zip incorrectly.
 - Keep `blender_version_min = "5.2.0"` unless a documented API break requires
   a newer minimum.
 - Record which Blender executable was tested. A 5.3 run does not verify 5.2.
+
+## Documentation site
+
+The site in `site/` is separate from this release flow.
+`.github/workflows/docs.yml` builds it on pull requests and deploys it from
+`main`. When `site/` changes, run `npm ci --prefix site` and
+`npm --prefix site run build`, then check the published page. The repository
+setting is **Settings → Pages → Source → GitHub Actions**. The procedure is in
+[docs.md](docs.md).

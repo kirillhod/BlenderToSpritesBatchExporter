@@ -1,0 +1,26 @@
+---
+import { t, type Lang } from '../i18n/ui';
+
+type Props = {
+  lang: Lang;
+};
+
+const { lang } = Astro.props;
+const year = new Date().getFullYear();
+const license =
+  'https://github.com/kirillhod/BlenderToSpritesBatchExporter/blob/main/LICENSE';
+---
+
+<div class="wrap wrap--narrow legal-page prose" data-lang={lang} lang={lang} data-pagefind-body>
+  <h1>{t(lang, 'legal.title')}</h1>
+  <p>{t(lang, 'legal.lead')}</p>
+
+  <h2>{t(lang, 'legal.licenseTitle')}</h2>
+  <p>{t(lang, 'legal.copyright').replace('{year}', String(year))}</p>
+  <p>
+    <a href={license} rel="noreferrer">{t(lang, 'footer.license')}</a>
+  </p>
+
+  <h2>{t(lang, 'legal.trademarkTitle')}</h2>
+  <p>{t(lang, 'footer.affiliation')}</p>
+</div>

@@ -22,6 +22,7 @@ _TARGET_NAME_FACTOR = 0.44
 _TARGET_CANVAS_FACTOR = 0.58
 _PREVIEW_NAME_FACTOR = 0.42
 _NODE_NAME_FACTOR = 0.42
+_DOCS_URL = "https://kirillhod.github.io/BlenderToSpritesBatchExporter/"
 _VIEW_TOGGLES = (
     ("view_top", "Top"),
     ("view_bottom", "Bottom"),
@@ -294,6 +295,11 @@ class BTS_MT_MainMore(Menu):
         layout = self.layout
         layout.operator("bts.cleanup", icon='TRASH')
         layout.operator("bts.restore_collections", icon='LOOP_BACK')
+        layout.separator()
+        documentation = layout.operator(
+            "wm.url_open", text="Documentation", icon='HELP'
+        )
+        documentation.url = _DOCS_URL
 
 
 class BTS_PT_MainPanel(Panel):

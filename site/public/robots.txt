@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kirillhod.github.io/BlenderToSpritesBatchExporter/sitemap-index.xml

@@ -42,6 +42,7 @@ do not re-read it. Read only the row you need.
 | Registration, handlers, version | `__init__.py`, `blender_manifest.toml` | release | contract test |
 | IDs, property names, version pins | `tests/test_package_contract.py` | compatibility | contract test |
 | Blender behavior | `tests/smoke_blender.py` | `docs/agent/smoke.md` | smoke |
+| Documentation site, layout, search, Pages | `site/` | `site/DESIGN.md`, `site/README.md`, `docs/agent/docs.md` | `npm --prefix site run build` |
 | Release and tag | `docs/agent/release.md` | plan §13; sequence §14 | release checklist |
 | Why an old rule exists | `reports/README.md`, `CHANGELOG.md` | - | - |
 

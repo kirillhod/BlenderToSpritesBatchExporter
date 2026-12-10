@@ -2,6 +2,15 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
+## [Unreleased]
+
+### Added
+- A bilingual documentation site in `site/` with English and Russian manuals,
+  search, screenshots of the add-on panels, in-page navigation, a custom Astro
+  layout and a GitHub Pages workflow.
+- A **Documentation** item in the add-on **More** menu and documentation links
+  in the add-on metadata.
+
 ## [3.3.1] - 2026-12-10
 
 ### Changed

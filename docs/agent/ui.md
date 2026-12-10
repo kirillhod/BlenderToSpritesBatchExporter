@@ -75,7 +75,7 @@ The default open state is typically 39-58 rows, about one sidebar screen at
 
 The summary is one label: `Targets: enabled/visible   Views: n`, plus
 `Tasks: n` after Analyze. Actions use two rows: Export and Analyze; Fit Camera
-and More (Cleanup, Restore Collections). A running job adds a progress bar with
+and More (Cleanup, Restore, Documentation). A running job adds a progress bar with
 Cancel and one dimmed count row. The unsaved-path warning and analysis count are
 alert rows.
 

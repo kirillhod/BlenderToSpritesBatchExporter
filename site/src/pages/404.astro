@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { localizePath, t } from '../i18n/ui';
+---
+
+<BaseLayout
+  titleEn={t('en', 'notFound.title')}
+  titleRu={t('ru', 'notFound.title')}
+  descriptionEn={t('en', 'notFound.lead')}
+  descriptionRu={t('ru', 'notFound.lead')}
+  path="404"
+  noindex
+>
+  <div class="wrap not-found" data-pagefind-ignore>
+    <div data-lang="en" lang="en">
+      <div class="not-found__code">404</div>
+      <h1>{t('en', 'notFound.title')}</h1>
+      <p>{t('en', 'notFound.lead')}</p>
+      <div class="not-found__actions">
+        <a class="button button--primary" href={localizePath('', 'en')}>
+          {t('en', 'notFound.home')}
+        </a>
+        <a class="button button--ghost" href={localizePath('manual', 'en')}>
+          {t('en', 'notFound.manual')}
+        </a>
+      </div>
+    </div>
+    <div data-lang="ru" lang="ru">
+      <div class="not-found__code">404</div>
+      <h1>{t('ru', 'notFound.title')}</h1>
+      <p>{t('ru', 'notFound.lead')}</p>
+      <div class="not-found__actions">
+        <a class="button button--primary" href={localizePath('', 'ru')}>
+          {t('ru', 'notFound.home')}
+        </a>
+        <a class="button button--ghost" href={localizePath('manual', 'ru')}>
+          {t('ru', 'notFound.manual')}
+        </a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

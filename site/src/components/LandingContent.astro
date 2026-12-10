@@ -1,0 +1,54 @@
+---
+import { getCollection } from 'astro:content';
+import { localizePath, t, type Lang } from '../i18n/ui';
+
+type Props = {
+  lang: Lang;
+};
+
+const { lang } = Astro.props;
+const releases =
+  'https://github.com/kirillhod/BlenderToSpritesBatchExporter/releases';
+const pages = (await getCollection('docs'))
+  .filter((entry) => entry.id.startsWith(`${lang}/`))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((entry) => ({
+    slug: entry.id.slice(lang.length + 1),
+    title: entry.data.title,
+  }));
+const title = t(lang, 'landing.title');
+const accent = t(lang, 'landing.titleAccent');
+const [before, after] = title.split(accent);
+---
+
+<div class="home" data-lang={lang} lang={lang} data-pagefind-body>
+  <h1>{before}<span class="home-title__accent">{accent}</span>{after}</h1>
+  <p class="home-lead">{t(lang, 'landing.lead')}</p>
+  <div class="home-actions">
+    <a class="button button--primary" href={releases} rel="noreferrer">
+      {t(lang, 'landing.ctaDownload')}
+    </a>
+    <a class="button button--ghost" href={localizePath('manual', lang)}>
+      {t(lang, 'landing.ctaManual')}
+    </a>
+  </div>
+  <p class="home-meta">
+    {t(lang, 'landing.metaBlender')} · {t(lang, 'landing.metaLicense')}
+  </p>
+
+  <section class="home-links" aria-labelledby={`home-manual-${lang}`}>
+    <h2 class="home-links__title" id={`home-manual-${lang}`}>
+      {t(lang, 'manual.title')}
+    </h2>
+    <ul class="home-link-list">
+      {pages.map((page) => (
+        <li>
+          <a href={localizePath(`manual/${page.slug}`, lang)}>
+            <span>{page.title}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>

@@ -12,7 +12,8 @@ Sources of truth, by question:
 - `IMPROVEMENT_PLAN.md` - v3 scope, decisions and definition of done.
 - `IMPLEMENTATION_SEQUENCE.md` - stage order, tasks and release checks.
 - `CHANGELOG.md` - released history.
-- `docs/agent/` - agent procedures: context map, Blender smoke, release.
+- `docs/agent/` - agent procedures: context map, Blender smoke, release and the
+  public documentation site.
 
 Do not copy those documents into this file. Stage IDs and section numbers are
 stable; cite them in commits and reports.
@@ -66,6 +67,8 @@ python -m compileall -q blender_to_sprites_batch_exporter tests
 python -m unittest discover -s tests -p "test_*.py"
 $env:BLENDER_EXE = '<path to blender.exe>'
 & $env:BLENDER_EXE -b --factory-startup --python tests\smoke_blender.py
+npm ci --prefix site
+npm --prefix site run build
 ./tools/build_zip.ps1
 ```
 
@@ -73,6 +76,7 @@ Success criteria:
 
 - Unit tests end with `OK`.
 - Smoke prints `SMOKE PASS` and exits with code 0.
+- The docs site builds without errors and `site/dist/pagefind/` exists.
 - The zip is written to
   `dist/blender_to_sprites_batch_exporter-<version>.zip`.
 
@@ -90,6 +94,7 @@ verification and tagging, live in [docs/agent/release.md](docs/agent/release.md)
 - `tests/` - unit tests, `stub_bpy.py`, and the Blender smoke suite.
 - `tools/` - build and helper scripts, including `doc.py`.
 - `docs/agent/` - agent procedures.
+- `site/` - public Astro documentation site, content and Pages workflow.
 - `.opencode/skills/` - thin skill adapters that point at `docs/agent/`.
 - `reports/` - historical stage reports; start at `reports/README.md`.
 - `legacy/` - the old single-file add-on. Not part of the current build.

@@ -1,0 +1,26 @@
+---
+import { localizePath, t, type Lang } from '../i18n/ui';
+
+type Props = {
+  lang: Lang;
+};
+
+const { lang } = Astro.props;
+const repo = 'https://github.com/kirillhod/BlenderToSpritesBatchExporter';
+const releases = `${repo}/releases`;
+const license = `${repo}/blob/main/LICENSE`;
+---
+
+<footer class="site-footer" data-pagefind-ignore data-lang={lang} lang={lang}>
+  <div class="wrap footer-inner">
+    <div class="footer-line">
+      <a href={license} rel="noreferrer">{t(lang, 'footer.license')}</a>
+      <span>·</span>
+      <a href={repo} rel="noreferrer">GitHub</a>
+      <span>·</span>
+      <a href={releases} rel="noreferrer">{t(lang, 'footer.releases')}</a>
+      <span>·</span>
+      <a href={localizePath('legal', lang)}>{t(lang, 'footer.legal')}</a>
+    </div>
+  </div>
+</footer>

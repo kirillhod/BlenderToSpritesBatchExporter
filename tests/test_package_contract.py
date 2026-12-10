@@ -21,6 +21,20 @@ class RegistrationContractTest(unittest.TestCase):
         self.assertEqual(addon.bl_info["version"], (3, 3, 1))
         self.assertEqual(addon.bl_info["blender"], (5, 2, 0))
 
+    def test_documentation_url_is_consistent(self):
+        url = "https://kirillhod.github.io/BlenderToSpritesBatchExporter/"
+        manifest = (
+            ROOT / "blender_to_sprites_batch_exporter" / "blender_manifest.toml"
+        ).read_text(encoding="utf-8")
+        ui_source = (
+            ROOT / "blender_to_sprites_batch_exporter" / "ui.py"
+        ).read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(addon.bl_info["doc_url"], url)
+        self.assertIn(f'website = "{url}"', manifest)
+        self.assertIn(f'_DOCS_URL = "{url}"', ui_source)
+        self.assertIn(url, readme)
+
     def test_operator_ids(self):
         operators = {
             cls.bl_idname for cls in addon.classes if hasattr(cls, "bl_idname") and cls.bl_idname.startswith("bts.")
