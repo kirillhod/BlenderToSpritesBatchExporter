@@ -1780,6 +1780,8 @@ def run_animation_export_test():
     body = make_collection("Body")
     walker = add_cube(body, "Walker")
     runner = add_cube(body, "Runner", (2.0, 0.0, 0.0))
+    prop = make_collection("Prop")
+    add_cube(prop, "PropCube", (5.0, 0.0, 0.0))
 
     walk = bpy.data.actions.new("Walk")
     walker.animation_data_create()
@@ -1831,15 +1833,20 @@ def run_animation_export_test():
     resolution_before = (rd.resolution_x, rd.resolution_y)
 
     analysis, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
-    target = analysis.targets[0]
+    target = next(item for item in analysis.targets if item.name == "Body")
+    still_target = next(item for item in analysis.targets if item.name == "Prop")
     check(not analysis.errors, "Animation export preflight errors: %r" % (analysis.problems,))
     check(target.frame_count == 6, "Target animation frames: %r" % (target.frame_count,))
     check(
-        len(analysis.tasks) == 6,
+        still_target.action_plans == () and still_target.frame_count == 0,
+        "Still target reports animation data",
+    )
+    check(
+        len(analysis.tasks) == 7,
         "Expanded animation tasks: %r" % (len(analysis.tasks),),
     )
     check(
-        analysis.planned_task_count == 6,
+        analysis.planned_task_count == 7,
         "Planned animation tasks: %r" % (analysis.planned_task_count,),
     )
     check(
@@ -1847,16 +1854,16 @@ def run_animation_export_test():
         "Animation Path Preview items: %r" % (len(settings.preview_items),),
     )
     check(
-        "6 file(s)" in settings.preview_summary,
+        "7 file(s)" in settings.preview_summary,
         "Animation preview summary: %r" % (settings.preview_summary,),
     )
 
     job = logic.BatchJob(bpy.context, settings, analysis)
     result = job.run()
-    check(result.rendered == 6, "Rendered animation frames: %r" % (result.rendered,))
+    check(result.rendered == 7, "Rendered animation frames: %r" % (result.rendered,))
     check(result.failed == 0, "Animation render failures: %r" % (result.failed,))
     check(
-        len(result.task_files) == 6,
+        len(result.task_files) == 7,
         "Animation file reports: %r" % (len(result.task_files),),
     )
     reported = {
@@ -1873,6 +1880,7 @@ def run_animation_export_test():
             ("Run", 5),
             ("Run", 6),
             ("Run", 7),
+            ("", None),
         },
         "Animation file labels: %r" % (reported,),
     )
@@ -1883,6 +1891,7 @@ def run_animation_export_test():
         "Body_Run_0005.png",
         "Body_Run_0006.png",
         "Body_Run_0007.png",
+        "Prop.png",
     }
     rendered_names = {
         os.path.basename(path.replace("\\", "/")) for path in result.files
@@ -1983,7 +1992,7 @@ def run_animation_export_test():
         "Multi-view preview items: %r" % (len(settings.preview_items),),
     )
     check(
-        "12 file(s)" in settings.preview_summary,
+        "14 file(s)" in settings.preview_summary,
         "Multi-view preview summary: %r" % (settings.preview_summary,),
     )
 
@@ -2275,6 +2284,23 @@ def run_animation_ui_test():
         % (analysis.animation_frame_count, analysis.planned_task_count),
     )
     ui.BTS_PT_Animation.draw(_DrawHost(), bpy.context)
+
+    analysis.planned_task_count = 1001
+    labels = []
+
+    class RecordingLayout(_FakeLayout):
+        def label(self, text="", **kwargs):
+            labels.append(text)
+            return self
+
+    host = _DrawHost()
+    host.layout = RecordingLayout()
+    ui.BTS_PT_Animation.draw(host, bpy.context)
+    check(
+        any("1001 tasks" in text for text in labels),
+        "Animation large-run warning is missing: %r" % (labels,),
+    )
+    analysis.planned_task_count = 3
 
     settings.export_animations = False
     ui.BTS_PT_Animation.draw(_DrawHost(), bpy.context)
