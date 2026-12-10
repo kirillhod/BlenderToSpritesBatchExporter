@@ -35,7 +35,7 @@ do not re-read it. Read only the row you need.
 | Framing, padding, camera fit | `core/framing.py` | plan §5-§6 | `test_logic_unit.py` |
 | Output paths, collisions, File Output nodes | `core/output.py` | plan §6.4; sequence V3-V4 | `test_logic_unit.py` |
 | Bounds, isolation, hide and exclude state | `core/scene.py` | plan §3; sequence C1 | smoke |
-| Animation discovery, frames, apply and restore | `core/animation.py` | plan 7; sequence A2-A4 | `test_logic_unit.py` + smoke |
+| Animation discovery, sampling, tasks, names and UI | `core/animation.py`, `core/job.py`, `core/tasks.py`, `core/naming.py` | plan 7; sequence A2-A8 | unit + smoke |
 | Presets, save and load | `core/presets.py` | plan §6.2 | `test_logic_unit.py` |
 | Properties and update callbacks | `properties.py` | sequence O1, V1, A1 | contract test |
 | Operators and tooltips | `operators.py` | plan §4.5; sequence U6 | contract test |

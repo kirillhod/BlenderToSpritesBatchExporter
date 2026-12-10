@@ -1992,6 +1992,232 @@ def run_animation_export_test():
     os.rmdir(out_dir)
 
 
+def run_animation_two_view_export_test():
+    """Two actions and two views render stable, uniquely named frames."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    set_engine(scene)
+    body = make_collection("Body")
+    walker = add_cube(body, "Walker")
+    runner = add_cube(body, "Runner", (2.0, 0.0, 0.0))
+
+    walk = bpy.data.actions.new("Walk")
+    walker.animation_data_create()
+    walker.animation_data.action = walk
+    walker.keyframe_insert(data_path="location", frame=1)
+    walker.location.x = 2.0
+    walker.keyframe_insert(data_path="location", frame=2)
+    run = bpy.data.actions.new("Run")
+    runner.animation_data_create()
+    runner.animation_data.action = run
+    runner.keyframe_insert(data_path="location", frame=5)
+    runner.location.y = 2.0
+    runner.keyframe_insert(data_path="location", frame=6)
+    scene.frame_set(1)
+
+    out_dir = tempfile.mkdtemp(prefix="bts_animation_views_")
+    rd = scene.render
+    settings = scene.bts_settings
+    settings.output_dir = out_dir
+    settings.file_format = "PNG"
+    settings.color_mode = "RGBA"
+    settings.color_depth = "8"
+    settings.use_compositor_nodes = False
+    settings.export_source = "ALL"
+    settings.isolation_mode = "EXCLUDE"
+    settings.keep_lights = False
+    settings.skip_empty = True
+    settings.overwrite_policy = "OVERWRITE"
+    settings.views_migrated = True
+    settings.view_top = False
+    settings.view_bottom = False
+    settings.view_front = True
+    settings.view_back = True
+    settings.view_right = False
+    settings.view_left = False
+    settings.padding_mode = "PIXELS"
+    settings.padding_pixels = 0
+    settings.pixels_per_unit = 16.0
+    settings.resolution_multiple = 1
+    settings.square_output = False
+    settings.min_resolution = 1
+    settings.max_resolution = 0
+    settings.animation_frame_step = 1
+    settings.export_animations = True
+
+    frame_before = scene.frame_current
+    walk_slot = walker.animation_data.action_slot
+    run_slot = runner.animation_data.action_slot
+
+    analysis, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    target = analysis.targets[0]
+    expected = {
+        "Body_Walk_front_0001.png",
+        "Body_Walk_back_0001.png",
+        "Body_Walk_front_0002.png",
+        "Body_Walk_back_0002.png",
+        "Body_Run_front_0005.png",
+        "Body_Run_back_0005.png",
+        "Body_Run_front_0006.png",
+        "Body_Run_back_0006.png",
+    }
+    check(not analysis.errors, "Two-view animation preflight: %r" % (analysis.problems,))
+    check(target.frame_count == 4, "Two-view target frames: %r" % (target.frame_count,))
+    check(
+        analysis.planned_task_count == 8,
+        "Two-view planned tasks: %r" % (analysis.planned_task_count,),
+    )
+    planned = {os.path.basename(plan.path.replace("\\", "/")) for plan in analysis.main_plans}
+    check(
+        planned == expected,
+        "Two-view planned names: %r" % (planned,),
+    )
+    check(
+        len(settings.preview_items) == 3
+        and "8 file(s)" in settings.preview_summary,
+        "Two-view preview: %r / %r"
+        % (len(settings.preview_items), settings.preview_summary),
+    )
+
+    job = logic.BatchJob(bpy.context, settings, analysis)
+    result = job.run()
+    check(result.rendered == 8, "Two-view rendered: %r" % (result.rendered,))
+    check(result.failed == 0, "Two-view failures: %r" % (result.failed,))
+    produced = {
+        os.path.basename(path.replace("\\", "/")) for path in result.files
+    }
+    check(produced == expected, "Two-view produced names: %r" % (produced,))
+    check(
+        set(os.listdir(out_dir)) == expected,
+        "Two-view output files: %r" % (set(os.listdir(out_dir)),),
+    )
+    sizes = set()
+    for path in result.files:
+        image = bpy.data.images.load(path)
+        sizes.add(tuple(image.size))
+        bpy.data.images.remove(image)
+    check(
+        sizes == {(target.frame.res_x, target.frame.res_y)},
+        "Two-view sizes: %r vs %r"
+        % (sizes, (target.frame.res_x, target.frame.res_y)),
+    )
+    check(
+        "Walk" in settings.last_report
+        and "front" in settings.last_report
+        and "frame 1" in settings.last_report,
+        "Two-view report does not list action, axis and frame",
+    )
+    check(
+        scene.frame_current == frame_before,
+        "Two-view export changed the frame: %r" % (scene.frame_current,),
+    )
+    check(
+        walker.animation_data.action is walk
+        and walker.animation_data.action_slot == walk_slot,
+        "Two-view export changed the Walk action or slot",
+    )
+    check(
+        runner.animation_data.action is run
+        and runner.animation_data.action_slot == run_slot,
+        "Two-view export changed the Run action or slot",
+    )
+
+    for name in os.listdir(out_dir):
+        os.remove(os.path.join(out_dir, name))
+    os.rmdir(out_dir)
+
+
+def run_animation_node_plan_test():
+    """File Output plans use the animation stem for every frame."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    body = make_collection("Body")
+    mover = add_cube(body, "Mover")
+
+    action = bpy.data.actions.new("Walk")
+    mover.animation_data_create()
+    mover.animation_data.action = action
+    mover.keyframe_insert(data_path="location", frame=1)
+    mover.location.x = 2.0
+    mover.keyframe_insert(data_path="location", frame=2)
+    scene.frame_set(1)
+
+    out_dir = tempfile.mkdtemp(prefix="bts_animation_nodes_")
+    tree = bpy.data.node_groups.new("BTS Animation", "CompositorNodeTree")
+    scene.compositing_node_group = tree
+    tree.interface.new_socket(
+        name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+    )
+    render_layers = tree.nodes.new("CompositorNodeRLayers")
+    group_output = tree.nodes.new("NodeGroupOutput")
+    active = tree.nodes.new("CompositorNodeOutputFile")
+    active.name = "Active Output"
+    active.directory = out_dir
+    active.file_output_items.new("RGBA", "Sprite")
+    tree.links.new(render_layers.outputs["Image"], group_output.inputs["Image"])
+    tree.links.new(render_layers.outputs["Image"], active.inputs["Sprite"])
+
+    settings = scene.bts_settings
+    settings.output_dir = out_dir
+    settings.file_format = "PNG"
+    settings.color_mode = "RGBA"
+    settings.color_depth = "8"
+    settings.use_compositor_nodes = True
+    settings.nodes_connected_only = True
+    settings.node_naming = "SUBFOLDER"
+    settings.node_override_base = True
+    settings.write_main_output = False
+    settings.export_source = "ALL"
+    settings.isolation_mode = "EXCLUDE"
+    settings.keep_lights = False
+    settings.skip_empty = True
+    settings.overwrite_policy = "OVERWRITE"
+    settings.view_top = True
+    settings.view_bottom = False
+    settings.view_front = False
+    settings.view_back = False
+    settings.view_right = False
+    settings.view_left = False
+    settings.padding_mode = "PIXELS"
+    settings.padding_pixels = 0
+    settings.pixels_per_unit = 16.0
+    settings.export_animations = True
+    settings.animation_frame_step = 1
+
+    analysis, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    check(not analysis.errors, "Animation node preflight: %r" % (analysis.problems,))
+    folders = {
+        os.path.basename(os.path.dirname(plan.path.replace("\\", "/")))
+        for plan in analysis.node_plans
+    }
+    check(
+        folders == {"Body_Walk_0001", "Body_Walk_0002"},
+        "Animation node folders: %r" % (folders,),
+    )
+    check(
+        all(
+            os.path.basename(plan.path.replace("\\", "/")) == "Sprite.exr"
+            for plan in analysis.node_plans
+        ),
+        "Animation node files: %r"
+        % ([plan.path for plan in analysis.node_plans],),
+    )
+
+    for name in os.listdir(out_dir):
+        path = os.path.join(out_dir, name)
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
+    os.rmdir(out_dir)
+
+
 def run_animation_ui_test():
     """The Animation panel draws with actions, stills and the off state."""
     from blender_to_sprites_batch_exporter import logic, ui
@@ -2427,6 +2653,8 @@ def run_test():
     run_animation_discovery_test()
     run_animation_canvas_test()
     run_animation_export_test()
+    run_animation_two_view_export_test()
+    run_animation_node_plan_test()
     run_animation_ui_test()
     run_multi_view_export_test()
     run_view_override_export_test()
