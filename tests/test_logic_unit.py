@@ -376,18 +376,67 @@ class NameFormattingTest(unittest.TestCase):
 
     def test_unknown_token_is_reported_by_name(self):
         result = logic.format_task_name(
-            "Body", "TOP", 1, "{collection}_{action}"
+            "Body", "TOP", 1, "{collection}_{bogus}"
         )
-        self.assertTrue(any("action" in error for error in result.errors))
+        self.assertTrue(any("bogus" in error for error in result.errors))
 
-    def test_frame_token_is_unknown_in_30(self):
-        result = logic.format_task_name("Body", "TOP", 1, "{frame:04d}")
-        self.assertTrue(any("frame" in error for error in result.errors))
-        self.assertFalse(any("Padding" in error for error in result.errors))
+    def test_animation_default_appends_action_and_padded_frame(self):
+        result = logic.format_task_name(
+            "Body", "TOP", 1, "{collection}", action="Walk", frame=1
+        )
+        self.assertEqual(result.text, "Body_Walk_0001")
+        self.assertTrue(any("{action}" in note for note in result.notes))
+        self.assertTrue(any("{frame:04d}" in note for note in result.notes))
+        self.assertFalse(result.errors)
+
+    def test_animation_name_for_several_views(self):
+        result = logic.format_task_name(
+            "Body", "FRONT", 4, "{collection}", action="Walk", frame=1
+        )
+        self.assertEqual(result.text, "Body_Walk_front_0001")
+        self.assertFalse(result.errors)
+
+    def test_complete_animation_template_keeps_its_order(self):
+        result = logic.format_task_name(
+            "Body",
+            "FRONT",
+            4,
+            "{collection}_{action}_{axis}_{frame:04d}",
+            action="Walk",
+            frame=1,
+        )
+        self.assertEqual(result.text, "Body_Walk_front_0001")
+        self.assertFalse(result.notes)
+        self.assertFalse(result.errors)
+
+    def test_frame_token_without_padding(self):
+        result = logic.format_task_name(
+            "Body",
+            "TOP",
+            1,
+            "{collection}_{action}_{frame}",
+            action="Walk",
+            frame=7,
+        )
+        self.assertEqual(result.text, "Body_Walk_7")
+        self.assertFalse(result.errors)
+
+    def test_action_and_frame_are_omitted_for_stills(self):
+        result = logic.format_task_name(
+            "Body", "TOP", 1, "{collection}_{action}_{frame:04d}"
+        )
+        self.assertEqual(result.text, "Body")
+        self.assertFalse(result.errors)
 
     def test_padding_is_rejected_for_string_tokens(self):
         result = logic.format_task_name(
             "Body", "FRONT", 4, "{collection}_{axis:04d}"
+        )
+        self.assertTrue(any("Padding" in error for error in result.errors))
+
+    def test_padding_on_action_is_rejected(self):
+        result = logic.format_task_name(
+            "Body", "TOP", 1, "{collection}_{action:04d}", action="Walk"
         )
         self.assertTrue(any("Padding" in error for error in result.errors))
 
@@ -401,7 +450,7 @@ class NameFormattingTest(unittest.TestCase):
             "{collection}", ("frame", "action", "axis")
         )
         self.assertEqual(
-            resolved, "{collection}_{action}_{axis}_{frame}"
+            resolved, "{collection}_{action}_{axis}_{frame:04d}"
         )
         self.assertTrue(notes)
 

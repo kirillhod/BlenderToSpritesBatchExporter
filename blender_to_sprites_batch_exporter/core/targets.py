@@ -608,8 +608,13 @@ def _update_output_lists(settings, analysis):
     """Fill the compact Path Preview and File Output node lists."""
     _clear_collection(getattr(settings, "preview_items", None))
     _clear_collection(getattr(settings, "node_items", None))
+    if hasattr(settings, "preview_summary"):
+        settings.preview_summary = ""
     if analysis is None:
         return
+    previews = []
+    total_files = 0
+    limit = 3 if getattr(analysis, "animation_action_count", 0) else None
     for task in getattr(analysis, "tasks", ()) or ():
         if task.skip_reason or task.collection is None:
             continue
@@ -617,11 +622,24 @@ def _update_output_lists(settings, analysis):
         label = task.collection.name
         if task.axis and len(axes) > 1:
             label = f"{label} [{task.axis}]"
-        plan = task.output_plan
-        if plan is not None:
-            _add_preview_item(settings, label, plan)
-        for plan in task.node_plans:
-            _add_preview_item(settings, label, plan)
+        plans = []
+        if task.output_plan is not None:
+            plans.append(task.output_plan)
+        plans.extend(task.node_plans)
+        for plan in plans:
+            if getattr(plan, "skipped", False):
+                continue
+            total_files += 1
+            if limit is None or len(previews) < limit:
+                previews.append((label, plan))
+    for label, plan in previews:
+        _add_preview_item(settings, label, plan)
+    if hasattr(settings, "preview_summary"):
+        summary = f"{total_files} file(s)"
+        conflicts = len(getattr(analysis, "conflicts", ()) or ())
+        if conflicts:
+            summary += f", {conflicts} conflict(s)"
+        settings.preview_summary = summary
     node_items = getattr(settings, "node_items", None)
     if node_items is None:
         return
@@ -644,6 +662,8 @@ def clear_target_status(scene):
         item.size_status = ""
     _clear_collection(getattr(settings, "preview_items", None))
     _clear_collection(getattr(settings, "node_items", None))
+    if hasattr(settings, "preview_summary"):
+        settings.preview_summary = ""
 
 
 def clear_all_target_statuses():

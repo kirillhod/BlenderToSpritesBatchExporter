@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 TOKEN_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?::([0-9]*)d)?\}")
-KNOWN_TOKENS = frozenset({"collection", "axis"})
+KNOWN_TOKENS = frozenset({"collection", "axis", "action", "frame"})
 ACTIVE_ORDER = ("action", "axis", "frame")
 SEPARATORS = " _-."
 
@@ -32,9 +32,19 @@ def resolve_template(template, active_dimensions):
     missing = [name for name in active if name not in present]
     if not missing:
         return template, ()
-    suffix = "".join("_" + "{" + name + "}" for name in missing)
-    labels = ", ".join("{" + name + "}" for name in missing)
-    return template + suffix, ("Added missing name token(s): %s." % labels,)
+    parts = []
+    labels = []
+    for name in missing:
+        if name == "frame":
+            parts.append("_{frame:04d}")
+            labels.append("{frame:04d}")
+        else:
+            parts.append("_{" + name + "}")
+            labels.append("{" + name + "}")
+    suffix = "".join(parts)
+    return template + suffix, (
+        "Added missing name token(s): %s." % ", ".join(labels),
+    )
 
 
 def _remove_inactive(template, active):
@@ -80,6 +90,15 @@ def format_name(template, context, active_dimensions):
         if name not in KNOWN_TOKENS:
             errors.append("Unknown naming token '{%s}'." % name)
             return ""
+        if name == "frame":
+            try:
+                value = int(context.get("frame", 0) or 0)
+            except (TypeError, ValueError):
+                errors.append("The {frame} token needs an integer frame number.")
+                return ""
+            if padding:
+                return ("%0" + str(int(padding)) + "d") % value
+            return str(value)
         if padding is not None:
             errors.append(
                 "Padding is only supported for integer tokens; remove it from "
@@ -103,17 +122,28 @@ def format_name(template, context, active_dimensions):
     )
 
 
-def format_task_name(collection_name, axis, axis_count, template):
-    """Format one collection and axis stem.
+def format_task_name(
+    collection_name, axis, axis_count, template, action="", frame=None
+):
+    """Format one task stem for a collection, action, view and frame.
 
     The axis is active only when the collection renders more than one view.
+    Action and frame are active only for animation tasks.
     """
-    active = ("axis",) if int(axis_count) > 1 else ()
+    active = []
+    if str(action or "").strip():
+        active.append("action")
+    if int(axis_count) > 1:
+        active.append("axis")
+    if frame is not None:
+        active.append("frame")
     return format_name(
         template,
         {
             "collection": str(collection_name),
             "axis": str(axis or "").lower(),
+            "action": str(action or ""),
+            "frame": frame,
         },
         active,
     )

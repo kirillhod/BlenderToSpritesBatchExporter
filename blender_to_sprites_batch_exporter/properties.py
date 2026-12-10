@@ -349,6 +349,7 @@ class BTS_Settings(PropertyGroup):
     target_items: CollectionProperty(type=BTS_TargetItem)
     always_include_items: CollectionProperty(type=BTS_CollectionRef)
     preview_items: CollectionProperty(type=BTS_PreviewItem)
+    preview_summary: StringProperty(name="Preview Summary", default="")
     node_items: CollectionProperty(type=BTS_NodeItem)
     target_items_migrated: BoolProperty(default=False, options={'HIDDEN'})
     always_include_migrated: BoolProperty(default=False, options={'HIDDEN'})

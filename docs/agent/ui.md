@@ -131,9 +131,10 @@ the compositor toggles, a 1-3 row node list, naming mode, resolved label,
 warnings, base directory, write-main-output, format, transparency,
 `filter_size`, overwrite, name template and conflicts.
 
-Path Preview is a checkbox with a file count. It draws a 1-4 row list only when
-the checkbox is on and files are planned. The panel mixes file settings, File
-Output node settings and the general render setting `render.filter_size`.
+Path Preview is a checkbox with a summary: planned files and conflicts.
+Animation shows the first three files, stills all files up to four. The list
+draws only when the checkbox is on. The panel mixes file settings, node
+settings and the general render setting `render.filter_size`.
 
 ### Problems, Presets and Log
 
@@ -178,11 +179,11 @@ in the More menu.
 - Draw a compact header above the list when the list has two columns.
 - Target rows use the fixed `Collection` / `Canvas / status` table.
 - A skipped target shows the short `skipped` marker and stays compact.
-- Path Preview and File Output node information are compact lists, not boxes
-  that grow with the data.
-- List heights follow their content: target `max(3, min(8, visible))`,
-  Always Include 1-3, Path Preview 1-4, File Output nodes 1-3. All lists
-  scroll. Draw one info row instead of an empty `template_list`.
+- Path Preview and node information are compact lists, not boxes that grow
+  with the data.
+- List heights follow content: target `max(3, min(8, visible))`, Always Include
+  1-3, Path Preview 1-4 (1-3 for animation), File Output nodes 1-3. Lists
+  scroll; an empty list draws one info row.
 - Keep `filter_items` and the export-mode filter intact when changing heights.
 - `template_list(type='COMPACT')` disables `filter_items`. The target list must
   stay `DEFAULT`, because search and export-mode filtering depend on it.

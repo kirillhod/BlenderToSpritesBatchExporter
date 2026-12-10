@@ -603,7 +603,8 @@ class BTS_PT_Output(Panel):
         row = layout.row()
         row.use_property_split = False
         row.prop(settings, "show_path_preview", text="Path Preview")
-        row.label(text=f"{count} file(s)")
+        summary = str(getattr(settings, "preview_summary", "") or "")
+        row.label(text=summary or f"{count} file(s)")
         if not settings.show_path_preview or count == 0:
             return
         list_layout = layout.column()

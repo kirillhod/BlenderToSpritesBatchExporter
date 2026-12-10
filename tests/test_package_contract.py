@@ -88,6 +88,7 @@ class RegistrationContractTest(unittest.TestCase):
             "target_items",
             "always_include_items",
             "preview_items",
+            "preview_summary",
             "node_items",
             "target_items_migrated",
             "always_include_migrated",

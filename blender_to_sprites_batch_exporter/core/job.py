@@ -732,6 +732,53 @@ def _run_preflight(context, settings, allow_existing=False):
             restore_excludes(view_layer, exclude_snapshot)
             view_layer.update()
 
+    # Build collection targets with one shared canvas per collection.
+    built_targets = []
+    for collection, bounds, action_refs in measured:
+        collection_name = collection.name
+        target_settings = target_settings_by_name[collection_name]
+        target_item = target_items.get(collection_name)
+        axes = tuple(axes_by_name.get(collection_name, ()))
+        bounds_value = (
+            Bounds(minimum=bounds[0], maximum=bounds[1])
+            if bounds is not None
+            else None
+        )
+        frame = None
+        if bounds_value is not None and axes:
+            frame_data = compute_collection_frame(
+                bounds_value.minimum,
+                bounds_value.maximum,
+                axes,
+                target_settings,
+            )
+            if frame_data is not None:
+                frame = FrameSpec(
+                    res_x=frame_data["res_x"],
+                    res_y=frame_data["res_y"],
+                    ortho_scale=frame_data["ortho_scale"],
+                    width=frame_data["width"],
+                    height=frame_data["height"],
+                    center=frame_data["center"],
+                )
+        target = Target(
+            collection=collection,
+            bounds=bounds_value,
+            frame=frame,
+            target_settings=target_settings,
+            override_groups=active_override_groups(target_item),
+            axes=axes,
+            action_plans=tuple(action_refs),
+            frame_count=sum(len(ref.frames) for ref in action_refs),
+        )
+        if bounds is None and getattr(settings, "skip_empty", True):
+            target.skip_reason = "no renderable geometry"
+        elif not axes:
+            target.skip_reason = "no views"
+        built_targets.append(target)
+
+    tasks = expand_tasks(built_targets)
+
     policy, headless = _policy_settings(settings)
     name_template = str(
         getattr(settings, "name_template", "{collection}") or "{collection}"
@@ -739,29 +786,32 @@ def _run_preflight(context, settings, allow_existing=False):
     name_notes = set()
     name_errors = set()
     task_names = []
-    task_keys = []
-    for collection, _bounds, _action_refs in measured:
-        axes = axes_by_name.get(collection.name, ())
-        name_axes = axes or ("",)
-        for axis in name_axes:
-            result = format_task_name(
-                collection.name, axis, len(axes), name_template
-            )
-            task_names.append(result.text)
-            task_keys.append((collection.name, axis))
-            name_notes.update(result.notes)
-            for error in result.errors:
-                name_errors.add((collection.name, error))
-            if result.text:
-                safe_name = sanitize_path_component(result.text)
-                if (
-                    safe_name == "untitled"
-                    and result.text.strip().lower() != "untitled"
-                ):
-                    name_errors.add((
-                        collection.name,
-                        "The name '%s' sanitizes to 'untitled'." % result.text,
-                    ))
+    for task in tasks:
+        target = getattr(task, "target", None)
+        axes = tuple(getattr(target, "axes", ()) or ())
+        collection_name = task.collection.name
+        result = format_task_name(
+            collection_name,
+            task.axis,
+            len(axes),
+            name_template,
+            action=task.action_name,
+            frame=task.frame,
+        )
+        task_names.append(result.text)
+        name_notes.update(result.notes)
+        for error in result.errors:
+            name_errors.add((collection_name, error))
+        if result.text:
+            safe_name = sanitize_path_component(result.text)
+            if (
+                safe_name == "untitled"
+                and result.text.strip().lower() != "untitled"
+            ):
+                name_errors.add((
+                    collection_name,
+                    "The name '%s' sanitizes to 'untitled'." % result.text,
+                ))
     for note in sorted(name_notes):
         problems.add("INFO", "name_template", note)
     for collection_name, message in sorted(name_errors):
@@ -781,7 +831,6 @@ def _run_preflight(context, settings, allow_existing=False):
 
     main_plans = []
     main_plan_by_name = {}
-    main_plan_by_key = {}
     conflicts = []
     if not node_only:
         main_plans = plan_output_paths(task_names, settings, formatted=True)
@@ -811,7 +860,6 @@ def _run_preflight(context, settings, allow_existing=False):
             problems.add("WARNING", "overwrite", message)
         conflicts.extend(main_conflicts)
         main_plan_by_name = {plan.collection: plan for plan in main_plans}
-        main_plan_by_key = dict(zip(task_keys, main_plans))
 
     node_plans = []
     node_plans_by_collection = {name: [] for name in task_names}
@@ -875,57 +923,16 @@ def _run_preflight(context, settings, allow_existing=False):
             fix_hint="Change the overwrite policy or confirm the overwrite.",
         )
 
-    # Build collection targets with one shared canvas per collection.
-    built_targets = []
-    for collection, bounds, action_refs in measured:
-        collection_name = collection.name
-        target_settings = target_settings_by_name[collection_name]
-        target_item = target_items.get(collection_name)
-        axes = tuple(axes_by_name.get(collection_name, ()))
-        bounds_value = (
-            Bounds(minimum=bounds[0], maximum=bounds[1])
-            if bounds is not None
-            else None
-        )
-        frame = None
-        if bounds_value is not None and axes:
-            frame_data = compute_collection_frame(
-                bounds_value.minimum,
-                bounds_value.maximum,
-                axes,
-                target_settings,
-            )
-            if frame_data is not None:
-                frame = FrameSpec(
-                    res_x=frame_data["res_x"],
-                    res_y=frame_data["res_y"],
-                    ortho_scale=frame_data["ortho_scale"],
-                    width=frame_data["width"],
-                    height=frame_data["height"],
-                    center=frame_data["center"],
-                )
-        target = Target(
-            collection=collection,
-            bounds=bounds_value,
-            frame=frame,
-            target_settings=target_settings,
-            override_groups=active_override_groups(target_item),
-            axes=axes,
-            action_plans=tuple(action_refs),
-            frame_count=sum(len(ref.frames) for ref in action_refs),
-        )
-        if bounds is None and getattr(settings, "skip_empty", True):
-            target.skip_reason = "no renderable geometry"
-        elif not axes:
-            target.skip_reason = "no views"
-        built_targets.append(target)
+    for task, plan in zip(tasks, main_plans):
+        task.output_plan = plan
+    for task, output_name in zip(tasks, task_names):
+        task.node_plans = list(node_plans_by_collection.get(output_name, []))
+        if task.output_plan is not None and task.output_plan.skipped:
+            task.skip_reason = task.output_plan.skip_reason
+        elif using_nodes and output_name in node_skipped:
+            task.skip_reason = "node output skipped"
 
-    planned_task_count = 0
-    for target in built_targets:
-        if target.skip_reason:
-            continue
-        frames = sum(len(ref.frames) for ref in target.action_plans) or 1
-        planned_task_count += len(target.axes) * frames
+    planned_task_count = sum(1 for task in tasks if not task.skip_reason)
     if animation_on:
         problems.add(
             "INFO",
@@ -950,18 +957,6 @@ def _run_preflight(context, settings, allow_existing=False):
                 "No actions found; collections without actions export the "
                 "current frame.",
             )
-
-    tasks = expand_tasks(built_targets)
-    output_name_by_key = dict(zip(task_keys, task_names))
-    for task in tasks:
-        key = (getattr(task.collection, "name", ""), task.axis)
-        task.output_plan = main_plan_by_key.get(key)
-        output_name = output_name_by_key.get(key)
-        task.node_plans = list(node_plans_by_collection.get(output_name, []))
-        if task.output_plan is not None and task.output_plan.skipped:
-            task.skip_reason = task.output_plan.skip_reason
-        elif using_nodes and output_name in node_skipped:
-            task.skip_reason = "node output skipped"
 
     node_snapshots = [
         snapshot_node(node, key)
@@ -1469,6 +1464,8 @@ class BatchJob:
                     task.axis,
                     axis_count,
                     getattr(settings, "name_template", "{collection}"),
+                    action=task.action_name,
+                    frame=task.frame,
                 ).text
                 rd.filepath = safe_join(
                     settings.output_dir,

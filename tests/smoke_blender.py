@@ -1842,6 +1842,14 @@ def run_animation_export_test():
         analysis.planned_task_count == 6,
         "Planned animation tasks: %r" % (analysis.planned_task_count,),
     )
+    check(
+        len(settings.preview_items) == 3,
+        "Animation Path Preview items: %r" % (len(settings.preview_items),),
+    )
+    check(
+        "6 file(s)" in settings.preview_summary,
+        "Animation preview summary: %r" % (settings.preview_summary,),
+    )
 
     job = logic.BatchJob(bpy.context, settings, analysis)
     result = job.run()
@@ -1867,6 +1875,33 @@ def run_animation_export_test():
             ("Run", 7),
         },
         "Animation file labels: %r" % (reported,),
+    )
+    expected_names = {
+        "Body_Walk_0001.png",
+        "Body_Walk_0002.png",
+        "Body_Walk_0003.png",
+        "Body_Run_0005.png",
+        "Body_Run_0006.png",
+        "Body_Run_0007.png",
+    }
+    rendered_names = {
+        os.path.basename(path.replace("\\", "/")) for path in result.files
+    }
+    check(
+        rendered_names == expected_names,
+        "Animation file names: %r" % (rendered_names,),
+    )
+    check(
+        set(os.listdir(out_dir)) == expected_names,
+        "Animation output files: %r" % (set(os.listdir(out_dir)),),
+    )
+    preview_names = {
+        os.path.basename(item.path.replace("\\", "/"))
+        for item in settings.preview_items
+    }
+    check(
+        preview_names <= expected_names,
+        "Animation preview does not match produced files: %r" % (preview_names,),
     )
     check(
         scene.frame_current == frame_before,
@@ -1926,6 +1961,31 @@ def run_animation_export_test():
         "Cancel did not restore the actions",
     )
     check(scene.camera == camera_before, "Cancel kept the temporary camera")
+
+    settings.view_top = False
+    settings.view_front = True
+    settings.view_back = True
+    multi, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    multi_names = {
+        os.path.basename(plan.path.replace("\\", "/"))
+        for plan in multi.main_plans
+    }
+    check(
+        "Body_Walk_front_0001.png" in multi_names,
+        "Multi-view animation name missing: %r" % (multi_names,),
+    )
+    check(
+        "Body_Walk_back_0001.png" in multi_names,
+        "Multi-view animation back name missing: %r" % (multi_names,),
+    )
+    check(
+        len(settings.preview_items) == 3,
+        "Multi-view preview items: %r" % (len(settings.preview_items),),
+    )
+    check(
+        "12 file(s)" in settings.preview_summary,
+        "Multi-view preview summary: %r" % (settings.preview_summary,),
+    )
 
     for name in os.listdir(out_dir):
         os.remove(os.path.join(out_dir, name))

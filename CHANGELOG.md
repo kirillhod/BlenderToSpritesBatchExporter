@@ -18,6 +18,10 @@ All notable changes to the project. Versions follow semantic versioning.
   its action and frame, reports the collection, action, axis and frame, and the
   job restores actions, slots, NLA state, frame, camera and render settings when
   it finishes or is cancelled.
+- Animation names use `{action}` and `{frame}` with `{frame:04d}` padding.
+  Missing action, axis and frame tokens are appended in that order, each frame
+  gets its own output plan and collision check, and Path Preview shows up to
+  three animation files with the total and conflict count.
 
 ### Changed
 - The Always Include block is a collapsed section with the collection count in
