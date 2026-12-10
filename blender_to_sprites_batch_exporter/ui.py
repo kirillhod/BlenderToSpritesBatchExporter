@@ -64,6 +64,9 @@ def _target_status_text(status, compact=False):
     if not value:
         return ""
     if value[0].isdigit():
+        if compact and "frames" in value:
+            value = value.replace(", ", " ")
+            value = value.replace(" views", "v").replace(" frames", "f")
         return value if compact else f"Canvas {value}"
     if compact:
         return "skipped"
@@ -474,6 +477,84 @@ class BTS_PT_Resolution(Panel):
         layout.prop(settings, "resolution_multiple", text="Round To")
         layout.prop(settings, "square_output")
         _draw_resolution_limits(layout, settings)
+
+
+class BTS_PT_Animation(Panel):
+    bl_label = "Animation"
+    bl_idname = "BTS_PT_animation"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "Batch Export"
+    bl_parent_id = "BTS_PT_main"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        settings = context.scene.bts_settings
+        _left_checkbox(
+            layout, settings, "export_animations", text="Export Animations"
+        )
+        if not settings.export_animations:
+            return
+        layout.prop(settings, "animation_frame_step")
+
+        analysis = peek_cached_analysis(context.scene)
+        if analysis is None:
+            layout.label(text="Analyze to list actions.", icon='INFO')
+            return
+        actions = int(getattr(analysis, "animation_action_count", 0) or 0)
+        frames = int(getattr(analysis, "animation_frame_count", 0) or 0)
+        tasks = int(getattr(analysis, "planned_task_count", 0) or 0)
+        layout.label(
+            text=f"Actions: {actions}   Frames: {frames}   Tasks: {tasks}",
+            icon='RENDER_ANIMATION',
+        )
+        if tasks > 1000:
+            row = layout.row()
+            row.alert = True
+            row.label(
+                text=f"{tasks} tasks; increase Frame Step or reduce views.",
+                icon='ERROR',
+            )
+
+        stills = []
+        for target in analysis.targets:
+            if target.skip_reason:
+                continue
+            plans = tuple(getattr(target, "action_plans", ()) or ())
+            if not plans:
+                stills.append(target.name)
+                continue
+            layout.label(
+                text=f"{target.name}: {len(plans)} action(s), "
+                f"{target.frame_count} frame(s)",
+            )
+            col = layout.column(align=True)
+            col.scale_y = 0.9
+            for ref in plans:
+                name = str(
+                    getattr(getattr(ref, "action", None), "name", "") or "action"
+                )
+                if ref.frames:
+                    col.label(
+                        text=f"{name}: {ref.frames[0]}-{ref.frames[-1]}"
+                    )
+                else:
+                    col.label(text=f"{name}: no frames")
+        if stills:
+            preview = ", ".join(stills[:3])
+            if len(stills) > 3:
+                preview += ", ..."
+            layout.label(
+                text=f"No actions: {preview}; current frame",
+                icon='INFO',
+            )
+        elif actions == 0:
+            layout.label(
+                text="No actions found; the current frame will be exported.",
+                icon='INFO',
+            )
 
 
 class BTS_PT_Output(Panel):

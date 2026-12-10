@@ -78,6 +78,7 @@ The entry point is `run_test()` in `tests/smoke_blender.py`. It calls:
 | `run_animation_discovery_test` | actions, owners, slots, ranges, apply and restore |
 | `run_animation_canvas_test` | animated union canvas, frame step, cache invalidation and scene restore |
 | `run_animation_export_test` | animation task order, action/frame names, preview cap, cancel and restore |
+| `run_animation_ui_test` | Animation panel draw, counts and off state |
 | `run_ui_draw_probe` | every panel and the Main More menu draw in every mode, including the canvas grid toggle |
 | `run_ui_icon_probe` | icon identifiers resolve |
 

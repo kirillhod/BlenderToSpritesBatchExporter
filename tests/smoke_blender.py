@@ -1992,6 +1992,70 @@ def run_animation_export_test():
     os.rmdir(out_dir)
 
 
+def run_animation_ui_test():
+    """The Animation panel draws with actions, stills and the off state."""
+    from blender_to_sprites_batch_exporter import logic, ui
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    set_engine(scene)
+    body = make_collection("Body")
+    prop = make_collection("Prop")
+    mover = add_cube(body, "Mover")
+    add_cube(prop, "PropCube", (4.0, 0.0, 0.0))
+    action = bpy.data.actions.new("Move")
+    mover.animation_data_create()
+    mover.animation_data.action = action
+    mover.keyframe_insert(data_path="location", frame=1)
+    mover.location.x = 3.0
+    mover.keyframe_insert(data_path="location", frame=3)
+    scene.frame_set(1)
+
+    out_dir = tempfile.mkdtemp(prefix="bts_animation_ui_")
+    settings = scene.bts_settings
+    settings.output_dir = out_dir
+    settings.file_format = "PNG"
+    settings.color_mode = "RGBA"
+    settings.color_depth = "8"
+    settings.use_compositor_nodes = False
+    settings.export_source = "ALL"
+    settings.isolation_mode = "EXCLUDE"
+    settings.keep_lights = False
+    settings.skip_empty = True
+    settings.overwrite_policy = "OVERWRITE"
+    settings.view_top = True
+    settings.view_bottom = False
+    settings.view_front = False
+    settings.view_back = False
+    settings.view_right = False
+    settings.view_left = False
+    settings.padding_mode = "PIXELS"
+    settings.padding_pixels = 0
+    settings.pixels_per_unit = 16.0
+    settings.export_animations = True
+    settings.animation_frame_step = 2
+
+    analysis, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    check(
+        analysis.animation_action_count == 1,
+        "Animation panel action count: %r"
+        % (analysis.animation_action_count,),
+    )
+    check(
+        analysis.animation_frame_count == 2
+        and analysis.planned_task_count == 3,
+        "Animation panel frame/task count: %r/%r"
+        % (analysis.animation_frame_count, analysis.planned_task_count),
+    )
+    ui.BTS_PT_Animation.draw(_DrawHost(), bpy.context)
+
+    settings.export_animations = False
+    ui.BTS_PT_Animation.draw(_DrawHost(), bpy.context)
+
+    os.rmdir(out_dir)
+
+
 def run_ui_draw_probe():
     """Call every panel draw path without a real UI layout."""
     from blender_to_sprites_batch_exporter import ui
@@ -2001,6 +2065,7 @@ def run_ui_draw_probe():
         ui.BTS_PT_Source,
         ui.BTS_PT_Camera,
         ui.BTS_PT_Resolution,
+        ui.BTS_PT_Animation,
         ui.BTS_PT_Output,
         ui.BTS_PT_Problems,
         ui.BTS_PT_Presets,
@@ -2362,6 +2427,7 @@ def run_test():
     run_animation_discovery_test()
     run_animation_canvas_test()
     run_animation_export_test()
+    run_animation_ui_test()
     run_multi_view_export_test()
     run_view_override_export_test()
     run_override_export_test()

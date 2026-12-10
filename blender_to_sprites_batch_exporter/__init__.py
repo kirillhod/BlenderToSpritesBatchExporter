@@ -52,6 +52,7 @@ from .operators import (
 )
 from .ui import (
     BTS_MT_MainMore,
+    BTS_PT_Animation,
     BTS_PT_Camera,
     BTS_PT_MainPanel,
     BTS_PT_Output,
@@ -100,6 +101,7 @@ classes = (
     BTS_PT_Source,
     BTS_PT_Camera,
     BTS_PT_Resolution,
+    BTS_PT_Animation,
     BTS_PT_Output,
     BTS_PT_Problems,
     BTS_PT_Presets,

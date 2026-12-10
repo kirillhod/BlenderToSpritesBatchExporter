@@ -62,6 +62,7 @@ class RegistrationContractTest(unittest.TestCase):
                 "BTS_PT_source",
                 "BTS_PT_camera",
                 "BTS_PT_resolution",
+                "BTS_PT_animation",
                 "BTS_PT_output",
                 "BTS_PT_problems",
                 "BTS_PT_presets",
@@ -302,6 +303,14 @@ class UiHelperTest(unittest.TestCase):
 
     def test_compact_target_status_fits_the_status_column(self):
         self.assertEqual(ui._target_status_text("512x304", compact=True), "512x304")
+        self.assertEqual(
+            ui._target_status_text("432x132, 3 frames", compact=True),
+            "432x132 3f",
+        )
+        self.assertEqual(
+            ui._target_status_text("432x132, 4 views, 3 frames", compact=True),
+            "432x132 4v 3f",
+        )
         self.assertEqual(
             ui._target_status_text("no renderable geometry", compact=True),
             "skipped",

@@ -22,6 +22,10 @@ All notable changes to the project. Versions follow semantic versioning.
   Missing action, axis and frame tokens are appended in that order, each frame
   gets its own output plan and collision check, and Path Preview shows up to
   three animation files with the total and conflict count.
+- The Animation panel adds the export toggle and frame step, lists actions,
+  ranges and frame/task counts after Analyze, warns above 1000 tasks and notes
+  collections without actions. The Main summary adds Frames; the tooltip and
+  README state the NLA and action-mixing limitation.
 
 ### Changed
 - The Always Include block is a collapsed section with the collection count in

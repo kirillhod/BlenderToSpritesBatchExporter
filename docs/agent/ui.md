@@ -41,6 +41,7 @@ All panels use `bl_space_type = 'VIEW_3D'`, `bl_region_type = 'UI'` and
 | Collections | `BTS_PT_source` | export mode, target table, target actions, Preview and canvas grid, three Override groups, Always Include, isolation |
 | Camera & Framing | `BTS_PT_camera` | six view toggles, margin, padding, cleanup |
 | Resolution | `BTS_PT_resolution` | pixels per unit, multiple, square output, min and max size |
+| Animation | `BTS_PT_animation` | export toggle, frame step, action ranges and task count |
 | Output & Naming | `BTS_PT_output` | main and node output, format, Path Preview, conflicts |
 | Problems | `BTS_PT_problems` | every problem, collection and fix hint in full |
 | Presets | `BTS_PT_presets` | built-in preset menu, JSON save and load; closed by default |
@@ -61,43 +62,42 @@ problems.
 | Collections | 18-24 | export mode; refresh and search; table header; 3-8 target rows; All, None, Active and Activate; Skip Empty; Preview and canvas grid; three collapsible Overrides groups; closed Always Include section (Isolation, Keep Lights) |
 | Camera & Framing | 6 | six view toggles in a 3x2 grid; margin; auto cleanup; padding mode; padding value |
 | Resolution | 4 | pixels per unit; multiple; square output; Min and Max on one row |
+| Animation | 1-8 | export toggle; frame step; action/frame/task summary; action ranges; still-target info |
 | Output & Naming | 14-26 | main or node output; format; overwrite; Path Preview; conflicts |
 | Problems | 1-19 | grouped full messages, collection and fix hint; Analyze |
 | Presets | 1 | closed header; built-in preset menu and JSON save/load inside |
 | Log | 1 | `Copy Log` and `Open Log` only |
 
-The default open state is typically 38-50 rows before problem messages, or
-about one sidebar screen at 1080p. Content-sized lists no longer reserve empty
-rows: the target list uses 3-8 rows and the smaller lists use 1-4.
+The default open state is typically 39-58 rows, about one sidebar screen at
+1080p. Lists shrink to content: targets use 3-8 rows, smaller lists 1-4.
 
 ### Main
 
 The summary is one label: `Targets: enabled/visible   Views: n`, plus
 `Tasks: n` after Analyze. Actions use two rows: Export and Analyze; Fit Camera
 and More (Cleanup, Restore Collections). A running job adds a progress bar with
-Cancel and one dimmed count row. The unsaved-path warning uses an alert box; the
-analysis count is an alert row.
+Cancel and one dimmed count row. The unsaved-path warning and analysis count are
+alert rows.
 
 ### Collections
 
 The export mode and the search field filter the target table. A row shows the
 enabled checkbox, the collection name and `Canvas / status`. It shows the
 canvas after Analyze, `skipped` for an empty collection and `disabled` for an
-off target.
+off target. With animation, the canvas adds a compact frame count (`3f`);
+multiple views add `4v`.
 
-The three Overrides groups belong to the visible active row. View, Framing and
-Resolution are full-width checkbox rows while off. Checking one turns it into a
-collapsible section with the group checkbox in the header; unchecking it turns
-the section back into a plain row. View starts off. An off group draws no
-fields, no separate `Using global` row and no empty panel body. The override
-fields use `Margin` and `Round To` so their labels fit at the default width.
-When the active row is filtered out, one muted row says
+The three Overrides groups belong to the visible active row. Each is a
+full-width checkbox row while off; checking it makes a collapsible section with
+the checkbox in the header, unchecking restores the row. View starts off. An
+off group draws no fields, no `Using global` row and no empty body. Fields use
+`Margin` and `Round To` to fit the default width. A filtered active row shows
 `Overrides: no target selected.`
 
-The target list shrinks to its visible rows; Always Include uses 1-3 rows and an
-empty list shows one info row. The target actions use one even four-column row
-so `All`, `None`, `Active` and `Activate` stay readable; long labels are
-shortened and keep full tooltips.
+The target list shrinks to its rows; Always Include uses 1-3 rows and an empty
+list one info row. Target actions use one even four-column row so `All`, `None`,
+`Active` and `Activate` stay readable; long labels are shortened but keep
+tooltips.
 
 Target rows show the override marker before the status when at least one group
 is on.
@@ -106,16 +106,15 @@ The Always Include block is a closed section by default. Its header shows the
 collection count; the list, Add and Remove, Isolation and Keep Lights live
 inside the body.
 
-The **Preview** button switches the 3D View to camera view for the selected
-target row and uses the export frame and overrides. It hides other collections,
-keeps lights visible, uses current shading, writes no files. It refreshes after
-target, override or depsgraph changes and shows the first active
-view. A row change switches it; hiding collections resets the Outliner
-selection, so the row is read first and the Outliner is put back. Exit,
-leaving camera view, saving or unloading restores camera, resolution, visibility
-and view state. The mode is not saved. **Canvas Grid** next to Preview draws
-adaptive canvas-pixel lines, a center cross and the resolution in a badge above
-the frame's top-left corner; it follows the Preview canvas and does not render.
+**Preview** switches the 3D View to camera view for the selected target, with
+the export frame and overrides. It hides other collections, keeps lights, uses
+current shading and writes no files. It refreshes on target, override or
+depsgraph changes and shows the first active view; a row change switches it.
+Hiding collections resets the Outliner selection, so the row is read first and
+the Outliner restored. Exit, leaving camera view, saving or unloading restores
+camera, resolution, visibility and view state; the mode is not saved. **Canvas
+Grid** next to it draws canvas pixels, a center cross and the resolution badge;
+it follows Preview and does not render.
 
 ### Camera & Framing
 
@@ -123,18 +122,26 @@ Six view toggles are drawn as a 3x2 grid with short labels and tooltips. The
 legacy `camera_axis` control is hidden but the property remains for presets and
 scripts. Margin, auto cleanup and padding follow the grid.
 
+### Animation
+
+The panel starts with **Export Animations**; Frame Step appears only when it is
+on. After Analyze it shows one action/frame/task summary row. Each collection
+with actions shows its action and frame counts plus one line per range;
+collections without actions share one INFO row. Above 1000 tasks the summary is
+an alert. The tooltip states that NLA blending and layered action mixes are not
+baked.
+
 ### Output & Naming
 
-The main branch draws output directory, name template, format, overwrite,
-transparency, `filter_size` and the open-folder button. The node branch adds
-the compositor toggles, a 1-3 row node list, naming mode, resolved label,
-warnings, base directory, write-main-output, format, transparency,
-`filter_size`, overwrite, name template and conflicts.
+Main output draws directory, name template, format, overwrite, transparency,
+`filter_size` and the open-folder button. Node output adds compositor toggles, a
+1-3 row node list, naming mode, resolved label, warnings, base directory,
+write-main-output, format, transparency, `filter_size`, overwrite, name template
+and conflicts.
 
-Path Preview is a checkbox with a summary: planned files and conflicts.
-Animation shows the first three files, stills all files up to four. The list
-draws only when the checkbox is on. The panel mixes file settings, node
-settings and the general render setting `render.filter_size`.
+Path Preview is a checkbox with a summary of planned files and conflicts.
+Animation shows three files, stills up to four; the list draws only when it is
+on.
 
 ### Problems, Presets and Log
 
@@ -144,18 +151,12 @@ and fix hint is drawn in full, wrapped at 48 characters at 0.9 scale.
 Presets is closed and uses one menu with per-item tooltips. Log is always open
 with two buttons.
 
-### Lists and actions
-
-Main uses two action rows. Analyze appears in Main and Problems; Copy appears in
-Log only. Fit Camera stays visible; Cleanup and Restore Collections are grouped
-in the More menu.
-
 ### Known gaps
 
-- One sidebar category holds all eight panels.
+- One sidebar category holds all nine panels.
 - `render.filter_size` is duplicated outside the Render properties.
 - Collapsed override groups show only their label and checkbox, not the values
-  they contain. Animation controls arrive with 3.3.0.
+  they contain.
 
 ## Layout rules
 

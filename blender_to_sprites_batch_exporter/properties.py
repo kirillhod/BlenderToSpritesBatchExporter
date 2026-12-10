@@ -694,7 +694,9 @@ class BTS_Settings(PropertyGroup):
         name="Export Animations",
         description=(
             "Export every action used by the collection's objects, one frame "
-            "per file. Each action defines its own frame range. Off by default"
+            "per file. Each action defines its own frame range. NLA blending "
+            "and layered action mixes are not baked; one action is evaluated "
+            "at a time. Off by default"
         ),
         default=False,
     )

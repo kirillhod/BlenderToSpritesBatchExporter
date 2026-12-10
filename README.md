@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/kirillhod/BlenderToSpritesBatchExporter/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/kirillhod/BlenderToSpritesBatchExporter?sort=semver&label=release"></a> <a href="https://docs.blender.org/manual/en/5.2/"><img alt="Blender 5.2 or newer" src="https://img.shields.io/badge/Blender-5.2%2B-orange"></a> <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a></p>
 
-<p align="center"><a href="#features">Features</a> · <a href="#requirements">Requirements</a> · <a href="#installation">Installation</a> · <a href="#quick-start">Quick start</a> · <a href="#collections">Collections</a> · <a href="#preview">Preview</a> · <a href="#canvas-grid">Canvas Grid</a> · <a href="#presets">Presets</a> · <a href="#license">License</a></p>
+<p align="center"><a href="#features">Features</a> · <a href="#requirements">Requirements</a> · <a href="#installation">Installation</a> · <a href="#quick-start">Quick start</a> · <a href="#collections">Collections</a> · <a href="#preview">Preview</a> · <a href="#canvas-grid">Canvas Grid</a> · <a href="#animation">Animation</a> · <a href="#presets">Presets</a> · <a href="#license">License</a></p>
 
 ---
 
@@ -23,6 +23,7 @@ pixel art, isometric assets and any workflow that needs many clean renders.
 | **Always Include** | Keeps lights, props or shared parts visible in every render. |
 | **Per-collection overrides** | View, Framing and Resolution can be overridden for one collection without touching the globals. |
 | **Preview and canvas grid** | Camera-view preview of the selected collection and an output-pixel grid with the canvas resolution, both without rendering. |
+| **Animation** | Every action used by a collection is exported over its own frame range, one file per frame. |
 | **Output** | Transparent background, padding, pixel scale, square output, and PNG, JPEG, WebP, EXR and other main-render formats. |
 | **Naming and File Output** | `{collection}` and `{axis}` templates; Image and Multi-Layer EXR nodes add their socket name. |
 | **Presets and preflight** | 4 and 6 direction presets, JSON presets, path preview, Problems, report and log. |
@@ -136,6 +137,20 @@ groups. Each is a checkbox row that opens a collapsible section when on.
   and node settings stay global.
 
 </details>
+
+## Animation
+
+Turn on **Export Animations** in the **Animation** panel to export every action
+used by a collection's objects. **Frame Step** samples every Nth frame; each
+action keeps its own range. All frames of a collection share one canvas and one
+orthographic scale, so a sequence has a stable size.
+
+Files use `{action}` and `{frame}`; the default name appends both, for example
+`Body_Walk_0001.png` or `Body_Walk_front_0001.png`. Path Preview shows the first
+three animation files and the total count.
+
+> **Limitation:** NLA blending and layered action mixes are not baked. Actions
+> are evaluated one at a time while other objects keep their own animation.
 
 ## Pixel art
 
