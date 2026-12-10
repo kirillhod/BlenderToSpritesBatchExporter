@@ -10,7 +10,7 @@ Usage:
     python tools/doc.py sequence O1
     python tools/doc.py plan 5.1
     python tools/doc.py changelog 2.1.3
-    python tools/doc.py readme Collections
+    python tools/doc.py readme Manual
 """
 
 from __future__ import annotations

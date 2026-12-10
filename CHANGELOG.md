@@ -7,6 +7,8 @@ All notable changes to the project. Versions follow semantic versioning.
 ### Changed
 - The project logo now appears in the README, the documentation site header and
   home page, the favicons and the 1200 × 630 share card.
+- The README is a short overview with installation, quick start, features and a
+  manual index; detailed behaviour lives on the documentation site.
 
 ## [3.4.0] - 2026-12-10
 

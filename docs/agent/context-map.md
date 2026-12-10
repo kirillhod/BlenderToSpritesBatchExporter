@@ -10,7 +10,7 @@ do not re-read it. Read only the row you need.
 | `IMPLEMENTATION_SEQUENCE.md` | 9.5k | `python tools/doc.py sequence O1`; one stage or task |
 | `IMPROVEMENT_PLAN.md` | 6.5k | `python tools/doc.py plan 5`; one feature or rule |
 | `CHANGELOG.md` | 3.6k | `python tools/doc.py changelog 2.1.3`; history only |
-| `README.md` | 1.7k | `python tools/doc.py readme Collections` |
+| `README.md` | 0.9k | `python tools/doc.py readme Manual` |
 | `reports/` | 0.5-3k each | only for the reason behind a shipped rule; start at `reports/README.md` |
 | `core/job.py` | 10.6k | grep the symbol; preflight is `_run_preflight`, the loop is `BatchJob` |
 | `core/output.py` | 9.0k | grep the symbol; paths are `plan_output_paths` and `plan_node_output_paths` |

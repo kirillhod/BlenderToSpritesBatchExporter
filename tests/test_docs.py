@@ -39,7 +39,7 @@ class DocToolTest(unittest.TestCase):
             ("sequence", "O1", "O1. Properties"),
             ("sequence", "V5b", "V5b. List density"),
             ("changelog", "2.1.3", "[2.1.3]"),
-            ("readme", "Collections", "## Collections"),
+            ("readme", "Manual", "## Manual"),
             ("context", "Task map", "## Task map"),
         )
         for doc, query, expected in cases:
