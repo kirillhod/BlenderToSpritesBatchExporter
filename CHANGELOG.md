@@ -11,6 +11,9 @@ All notable changes to the project. Versions follow semantic versioning.
   active animation data and NLA strips, deduplicated by action, and paired with
   their owner objects, action slots and frame ranges. Output is unchanged while
   Export Animations is off.
+- Animation preflight samples every action frame and uses the union bounds as
+  the collection canvas, so all frames share one size. Analyze reports actions,
+  frames and tasks and restores the scene.
 
 ### Changed
 - The Always Include block is a collapsed section with the collection count in

@@ -17,6 +17,12 @@ from .targets import *  # noqa: F401,F403
 from .overrides import resolve_target_settings, view_axes_for
 from .tasks import expand_tasks
 from .naming import format_task_name
+from .animation import (
+    apply_action,
+    collect_collection_actions,
+    restore_animation,
+    snapshot_animation,
+)
 
 
 SEVERITY_ORDER = {"ERROR": 0, "WARNING": 1, "INFO": 2}
@@ -188,6 +194,8 @@ class Target:
     target_settings: object = None
     override_groups: tuple = ()
     axes: tuple = ()
+    action_plans: tuple = ()
+    frame_count: int = 0
 
     @property
     def name(self):
@@ -240,6 +248,9 @@ class AnalysisResult:
     skipped: int
     token: tuple = ()
     tasks: list = field(default_factory=list)
+    planned_task_count: int = 0
+    animation_action_count: int = 0
+    animation_frame_count: int = 0
 
     @property
     def errors(self):
@@ -282,6 +293,34 @@ def _node_token(node):
     )
 
 
+def _animation_state(settings, targets):
+    """Return action names, ranges and owner slots for the analysis token."""
+    if not getattr(settings, "export_animations", False):
+        return ()
+    step = getattr(settings, "animation_frame_step", 1)
+    state = []
+    for collection in targets:
+        refs = collect_collection_actions(collection, step)
+        state.append((
+            getattr(collection, "name", ""),
+            tuple(
+                (
+                    getattr(ref.action, "name", ""),
+                    tuple(ref.frames),
+                    tuple(
+                        (
+                            getattr(owner.owner, "name", ""),
+                            str(getattr(owner.slot, "identifier", "") or ""),
+                        )
+                        for owner in ref.owners
+                    ),
+                )
+                for ref in refs
+            ),
+        ))
+    return tuple(state)
+
+
 def analysis_token(context, settings, targets=None, nodes=None):
     """Return a stable tuple describing the analysis inputs."""
     scene = context.scene
@@ -305,11 +344,13 @@ def analysis_token(context, settings, targets=None, nodes=None):
     target_state = target_override_state(
         settings, tuple(target.name for target in targets)
     )
+    animation_state = _animation_state(settings, targets)
     rd = scene.render
     return (
         scene.as_pointer(),
         settings_state,
         target_state,
+        animation_state,
         node_state,
         getattr(rd, "engine", ""),
         getattr(rd, "use_compositing", None),
@@ -374,6 +415,51 @@ def _policy_settings(settings):
         getattr(settings, "overwrite_policy", "ASK") or "ASK",
         is_background(),
     )
+
+
+def _union_bounds(union, bounds):
+    """Grow a (minimum, maximum) pair without changing the measured vectors."""
+    if bounds is None:
+        return union
+    if union is None:
+        return (bounds[0].copy(), bounds[1].copy())
+    minimum, maximum = union
+    for index in range(3):
+        minimum[index] = min(minimum[index], bounds[0][index])
+        maximum[index] = max(maximum[index], bounds[1][index])
+    return (minimum, maximum)
+
+
+def _measure_animation_bounds(context, collection, action_refs):
+    """Union the collection bounds over every action and sampled frame.
+
+    The active actions, slots, NLA mute states and scene frame are restored
+    before returning, including when a measurement raises.
+    """
+    scene = context.scene
+    frame = scene.frame_current
+    subframe = float(getattr(scene, "frame_subframe", 0.0) or 0.0)
+    owners = [
+        owner for ref in action_refs for owner in ref.owner_objects
+    ]
+    snapshot = snapshot_animation(owners)
+    union = None
+    try:
+        for ref in action_refs:
+            if not ref.frames:
+                continue
+            apply_action(ref)
+            for sample in ref.frames:
+                scene.frame_set(sample)
+                depsgraph = context.evaluated_depsgraph_get()
+                union = _union_bounds(
+                    union, get_collection_bounds(collection, depsgraph)
+                )
+    finally:
+        restore_animation(snapshot)
+        scene.frame_set(frame, subframe=subframe)
+        context.view_layer.update()
+    return union
 
 
 def preflight(context, settings, allow_existing=False):
@@ -592,28 +678,55 @@ def _run_preflight(context, settings, allow_existing=False):
     measured = []
     skipped = 0
     was_modified = False
+    animation_on = bool(getattr(settings, "export_animations", False))
+    animation_step = getattr(settings, "animation_frame_step", 1)
+    animation_actions = 0
+    animation_frames = 0
     try:
         include_all(view_layer)
         view_layer.update()
         was_modified = True
-        depsgraph = context.evaluated_depsgraph_get()
         zero = mathutils.Vector((0.0, 0.0, 0.0))
         for collection in targets:
-            bounds = get_collection_bounds(collection, depsgraph)
+            action_refs = ()
+            if animation_on:
+                action_refs = tuple(
+                    collect_collection_actions(collection, animation_step)
+                )
+                animation_actions += len(action_refs)
+                animation_frames += sum(
+                    len(ref.frames) for ref in action_refs
+                )
+                for ref in action_refs:
+                    for note in ref.notes:
+                        problems.add(
+                            "WARNING",
+                            "animation",
+                            note,
+                            collection=collection.name,
+                        )
+            if action_refs:
+                bounds = _measure_animation_bounds(
+                    context, collection, action_refs
+                )
+            else:
+                bounds = get_collection_bounds(
+                    collection, context.evaluated_depsgraph_get()
+                )
             if bounds is None:
                 if getattr(settings, "skip_empty", True):
                     skipped += 1
-                    measured.append((collection, None))
+                    measured.append((collection, None, action_refs))
                     continue
                 bounds = (zero.copy(), zero.copy())
-            measured.append((collection, bounds))
+            measured.append((collection, bounds, action_refs))
     except Exception as exc:  # noqa: BLE001
         problems.add(
             "ERROR",
             "bounds_failed",
             f"Could not measure collection bounds: {exc}",
         )
-        measured = [(collection, None) for collection in targets]
+        measured = [(collection, None, ()) for collection in targets]
     finally:
         if was_modified:
             restore_excludes(view_layer, exclude_snapshot)
@@ -626,7 +739,7 @@ def _run_preflight(context, settings, allow_existing=False):
     name_notes = set()
     name_errors = set()
     task_names = []
-    for collection, _bounds in measured:
+    for collection, _bounds, _action_refs in measured:
         axes = axes_by_name.get(collection.name, ())
         name_axes = axes or ("",)
         for axis in name_axes:
@@ -760,7 +873,7 @@ def _run_preflight(context, settings, allow_existing=False):
 
     # Build collection targets with one shared canvas per collection.
     built_targets = []
-    for collection, bounds in measured:
+    for collection, bounds, action_refs in measured:
         collection_name = collection.name
         target_settings = target_settings_by_name[collection_name]
         target_item = target_items.get(collection_name)
@@ -794,12 +907,45 @@ def _run_preflight(context, settings, allow_existing=False):
             target_settings=target_settings,
             override_groups=active_override_groups(target_item),
             axes=axes,
+            action_plans=tuple(action_refs),
+            frame_count=sum(len(ref.frames) for ref in action_refs),
         )
         if bounds is None and getattr(settings, "skip_empty", True):
             target.skip_reason = "no renderable geometry"
         elif not axes:
             target.skip_reason = "no views"
         built_targets.append(target)
+
+    planned_task_count = 0
+    for target in built_targets:
+        if target.skip_reason:
+            continue
+        frames = sum(len(ref.frames) for ref in target.action_plans) or 1
+        planned_task_count += len(target.axes) * frames
+    if animation_on:
+        problems.add(
+            "INFO",
+            "animation",
+            "Animation: %d action(s), %d frame(s), %d task(s)."
+            % (animation_actions, animation_frames, planned_task_count),
+        )
+        if planned_task_count > 1000:
+            problems.add(
+                "WARNING",
+                "animation_large",
+                "Animation needs %d tasks; above 1000." % planned_task_count,
+                fix_hint=(
+                    "Increase Frame Step or select fewer actions, views or "
+                    "collections."
+                ),
+            )
+        if animation_actions == 0:
+            problems.add(
+                "INFO",
+                "animation_empty",
+                "No actions found; collections without actions export the "
+                "current frame.",
+            )
 
     tasks = expand_tasks(built_targets)
     for task, plan in zip(tasks, main_plans):
@@ -835,6 +981,9 @@ def _run_preflight(context, settings, allow_existing=False):
         skipped=skipped,
         token=token,
         tasks=tasks,
+        planned_task_count=planned_task_count,
+        animation_action_count=animation_actions,
+        animation_frame_count=animation_frames,
     )
     update_target_status(settings, analysis)
     return analysis

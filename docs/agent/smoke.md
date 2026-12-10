@@ -76,6 +76,7 @@ The entry point is `run_test()` in `tests/smoke_blender.py`. It calls:
 | `run_target_filter_test` | `export_source` filter and registry persistence |
 | `run_animation_property_test` | animation defaults and the frame step floor |
 | `run_animation_discovery_test` | actions, owners, slots, ranges, apply and restore |
+| `run_animation_canvas_test` | animated union canvas, frame step, cache invalidation and scene restore |
 | `run_ui_draw_probe` | every panel and the Main More menu draw in every mode, including the canvas grid toggle |
 | `run_ui_icon_probe` | icon identifiers resolve |
 

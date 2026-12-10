@@ -1634,6 +1634,141 @@ def run_animation_discovery_test():
     check(track.mute is False, "Restore did not unmute the NLA track")
 
 
+def run_animation_canvas_test():
+    """Animation frames grow the collection canvas and the scene is restored."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    set_engine(scene)
+    body = make_collection("Body")
+    mover = add_cube(body, "Mover")
+
+    action = bpy.data.actions.new("Move")
+    mover.animation_data_create()
+    mover.animation_data.action = action
+    mover.keyframe_insert(data_path="location", frame=1)
+    mover.location.x = 10.0
+    mover.keyframe_insert(data_path="location", frame=10)
+    scene.frame_set(1)
+
+    out_dir = tempfile.mkdtemp(prefix="bts_animation_")
+    settings = scene.bts_settings
+    settings.output_dir = out_dir
+    settings.file_format = "PNG"
+    settings.color_mode = "RGBA"
+    settings.color_depth = "8"
+    settings.use_compositor_nodes = False
+    settings.export_source = "ALL"
+    settings.isolation_mode = "EXCLUDE"
+    settings.keep_lights = False
+    settings.skip_empty = True
+    settings.overwrite_policy = "OVERWRITE"
+    settings.view_top = True
+    settings.view_bottom = False
+    settings.view_front = False
+    settings.view_back = False
+    settings.view_right = False
+    settings.view_left = False
+    settings.padding_mode = "PIXELS"
+    settings.padding_pixels = 0
+    settings.pixels_per_unit = 10.0
+    settings.resolution_multiple = 1
+    settings.square_output = False
+    settings.min_resolution = 1
+    settings.max_resolution = 0
+    settings.animation_frame_step = 1
+
+    slot_before = mover.animation_data.action_slot
+    settings.export_animations = False
+    still, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    still_target = still.targets[0]
+    check(still_target.action_plans == (), "Still analysis found actions")
+    check(still_target.frame_count == 0, "Still target reports animation frames")
+    check(still.planned_task_count == 1, "Still task count: %r" % (still.planned_task_count,))
+    still_width = still_target.frame.width
+    check(still_width > 0, "Still canvas has no width")
+
+    settings.export_animations = True
+    animated, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    target = animated.targets[0]
+    check(not animated.errors, "Animation preflight errors: %r" % (animated.problems,))
+    check(
+        [ref.action.name for ref in target.action_plans] == ["Move"],
+        "Animation actions: %r" % ([ref.action.name for ref in target.action_plans],),
+    )
+    plan = target.action_plans[0]
+    check(plan.frames == tuple(range(1, 11)), "Animation frames: %r" % (plan.frames,))
+    check(target.frame_count == 10, "Target frame count: %r" % (target.frame_count,))
+    check(
+        animated.animation_action_count == 1
+        and animated.animation_frame_count == 10,
+        "Animation counts: %r/%r"
+        % (animated.animation_action_count, animated.animation_frame_count),
+    )
+    check(
+        animated.planned_task_count == 10,
+        "Animation task count: %r" % (animated.planned_task_count,),
+    )
+    check(
+        any(problem.code == "animation" for problem in animated.problems),
+        "Animation summary is missing",
+    )
+    check(
+        target.frame.width > still_width * 5,
+        "Animation canvas did not cover the moved object: %r vs %r"
+        % (target.frame.width, still_width),
+    )
+    check(
+        scene.frame_current == 1,
+        "Animation preflight changed the frame: %r" % (scene.frame_current,),
+    )
+    check(
+        mover.animation_data.action is action,
+        "Animation preflight changed the active action",
+    )
+    check(
+        mover.animation_data.action_slot == slot_before,
+        "Animation preflight changed the action slot",
+    )
+
+    cached_analysis, cached = logic.analyze_scene(
+        bpy.context, settings, use_cache=True
+    )
+    check(cached is True, "Animation analysis was not cached")
+    action.use_frame_range = True
+    action.frame_start = 1
+    action.frame_end = 5
+    cached_analysis, cached = logic.analyze_scene(
+        bpy.context, settings, use_cache=True
+    )
+    check(cached is False, "Action range change did not invalidate the cache")
+    check(
+        cached_analysis.targets[0].frame_count == 5,
+        "Manual action range was not used: %r"
+        % (cached_analysis.targets[0].frame_count,),
+    )
+
+    action.use_frame_range = False
+    settings.animation_frame_step = 2
+    stepped, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
+    check(
+        stepped.targets[0].action_plans[0].frames == (1, 3, 5, 7, 9),
+        "Frame step frames: %r" % (stepped.targets[0].action_plans[0].frames,),
+    )
+    check(
+        stepped.planned_task_count == 5,
+        "Frame step task count: %r" % (stepped.planned_task_count,),
+    )
+    check(
+        scene.frame_current == 1 and mover.animation_data.action is action,
+        "Frame step preflight did not restore the scene",
+    )
+
+    os.rmdir(out_dir)
+
+
 def run_ui_draw_probe():
     """Call every panel draw path without a real UI layout."""
     from blender_to_sprites_batch_exporter import ui
@@ -2002,6 +2137,7 @@ def run_test():
     run_view_property_test()
     run_animation_property_test()
     run_animation_discovery_test()
+    run_animation_canvas_test()
     run_multi_view_export_test()
     run_view_override_export_test()
     run_override_export_test()
