@@ -31,7 +31,7 @@ pixel art, isometric assets and any workflow that needs many clean renders.
 
 ## Requirements
 
-**Blender 5.2 or newer.** Tested with 5.2.3 LTS and 5.3.
+**Blender 5.2 or newer.** Tested with 5.2.4 LTS and 5.3.1.
 
 ## Installation
 

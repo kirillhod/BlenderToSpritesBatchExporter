@@ -2,7 +2,7 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
-## [Unreleased]
+## [3.3.0] - 2026-12-10
 
 ### Added
 - Animation export settings: `Export Animations` (off by default) and
@@ -24,8 +24,8 @@ All notable changes to the project. Versions follow semantic versioning.
   three animation files with the total and conflict count.
 - The Animation panel adds the export toggle and frame step, lists actions,
   ranges and frame/task counts after Analyze, warns above 1000 tasks and notes
-  collections without actions. The Main summary adds Frames; the tooltip and
-  README state the NLA and action-mixing limitation.
+  collections without actions. The Main summary counts animation tasks; the
+  tooltip and README state the NLA and action-mixing limitation.
 
 ### Changed
 - The Always Include block is a collapsed section with the collection count in
@@ -35,6 +35,13 @@ All notable changes to the project. Versions follow semantic versioning.
   progress bar with Cancel and one dimmed count row instead of a status box.
 - Min and Max resolution share one row in Resolution and in its override group.
 - Problems keeps Analyze only; Copy Log stays in Log.
+
+### Tests
+- Unit tests cover action discovery, action slots, frame ranges, animation
+  naming, task expansion and compact target status.
+- Smoke tests cover two actions and two views, a still target, cancel and
+  restore, File Output stems, the Animation panel warning and both Blender
+  5.2.4 LTS and 5.3.1.
 
 ## [3.2.4] - 2026-11-24
 

@@ -575,12 +575,13 @@ action slots, NLA and `frame_set`.
 2.1.1 was an intermediate build; its changes are included in 2.1.2, so there is
 no `v2.1.1` tag. The tagged releases are `v2.1.0`, `v2.1.2`, `v2.1.3`, `v2.2.0`,
 `v2.3.0`, `v3.0.0`, `v3.0.1`, `v3.0.2`, `v3.0.3`, `v3.1.0`, `v3.1.1`, `v3.1.2`,
-`v3.2.0`, `v3.2.1`, `v3.2.2`, `v3.2.3` and `v3.2.4`. Stage O was released on
-2026-11-19; stages V and C followed on 2026-11-24, with 3.0.1-3.0.3 as override
-and list patches. 3.1.0 adds the viewport preview; 3.1.1 and 3.1.2 fix its
-target switching and update rate; 3.2.0 adds the canvas grid, 3.2.1 adds its
-resolution badge, 3.2.2 moves the toggle next to Preview, 3.2.3 shows hidden
-target objects and 3.2.4 moves the badge above the frame's top-left corner.
+`v3.2.0`, `v3.2.1`, `v3.2.2`, `v3.2.3`, `v3.2.4` and `v3.3.0`. Stage O was
+released on 2026-11-19; stages V and C followed on 2026-11-24, with 3.0.1-3.0.3
+as override and list patches. 3.1.0 adds the viewport preview; 3.1.1 and 3.1.2
+fix its target switching and update rate; 3.2.0 adds the canvas grid, 3.2.1 adds
+its resolution badge, 3.2.2 moves the toggle next to Preview, 3.2.3 shows
+hidden target objects, 3.2.4 moves the badge above the frame's top-left corner
+and 3.3.0 adds animation export.
 
 The 2.x releases do not change existing output unless the user enables a
 feature. 3.2.0-3.2.4 are viewport guides and change no output. 3.3.0 changes

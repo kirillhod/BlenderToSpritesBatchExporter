@@ -789,7 +789,7 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 | M4f | grid toggle next to Preview | 3.2.2 |
 | M4g | hidden preview targets | 3.2.3 |
 | M4h | badge above the frame corner | 3.2.4 |
-| M5 | animation | 3.3.0-dev |
+| M5 | animation implemented | 3.3.0-dev |
 | M6 | 3.3.0 released | 3.3.0 |
 
 ---
@@ -937,13 +937,14 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 
 ### 3.3.0
 
-- [ ] Two actions of one collection export over their own ranges.
-- [ ] All frames and actions of a collection share one canvas.
-- [ ] Names include action and frame; sequences sort correctly.
-- [ ] Cancel mid-sequence restores frame, action, slot, NLA and render state.
-- [ ] Collections without actions still export a still.
-- [ ] Large ranges show a task-count warning.
-- [ ] 5.2.3 and 5.3 pass the smoke suite.
+- [x] Two actions of one collection export over their own ranges.
+- [x] All frames and actions of a collection share one canvas.
+- [x] Names include action and frame; sequences sort correctly.
+- [x] Cancel mid-sequence restores frame, action, slot, NLA and render state.
+- [x] Collections without actions still export a still.
+- [x] Large ranges show a task-count warning.
+- [x] 5.2.4 LTS and 5.3.1 pass the smoke suite.
+- [x] The 3.3.0 zip installs, enables and disables in 5.2.4 and 5.3.1.
 
 ---
 

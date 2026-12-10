@@ -47,9 +47,9 @@ Optional environment variables:
 ## Which versions to run
 
 - Run one version for a change that only affects viewport drawing: preview,
-  canvas grid, panel layout or tooltips. Use the installed 5.2.3 LTS build and
+  canvas grid, panel layout or tooltips. Use the installed 5.2 LTS build and
   take one screenshot of the changed state with `screen.screenshot_area`.
-- Run both 5.2.3 LTS and 5.3 when the change can affect output: pixels, file
+- Run both 5.2 LTS and 5.3 when the change can affect output: pixels, file
   names, frame ranges, actions, NLA or the render camera. The release also
   checks that the built zip imports and registers in both.
 
