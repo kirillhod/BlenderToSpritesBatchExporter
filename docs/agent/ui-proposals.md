@@ -1,9 +1,8 @@
 # UI improvement proposals
 
-Status: proposals and decisions. P1.1, P1.2 and P1.7 are implemented in 2.3.0
-(V5b and V5); the rest is not approved. P4 records the Outliner and hierarchy
-options from the later review; it is not scheduled. The current rules and
-current state are in [ui.md](ui.md); read that before changing `ui.py`.
+Status: P1.1, P1.2, P1.3, P1.6, P1.7, P1.9 and P1.11 are implemented; P1.4,
+P1.5, P1.8, P1.10 and P4 are not scheduled. Rules and state are in
+[ui.md](ui.md); read it before changing `ui.py`.
 
 Recorded after 2.2.0 during the UI density review.
 
@@ -12,9 +11,8 @@ Recorded after 2.2.0 during the UI density review.
 Reduce the default open state from about 55-80 rows to about 30-35 without
 hiding daily controls, changing the target model or adding operator IDs.
 
-The full P1 target is 30-35 rows. The adopted 2.3.0 subset (P1.1, P1.2 and
-P1.7) is expected to land around 40-50 rows; it removes the largest empty rows
-without touching Main, Output or Always Include.
+The full P1 target is 30-35 rows; the 2.3.0 subset (P1.1, P1.2 and P1.7)
+landed around 40-50 rows.
 
 Constraints:
 
@@ -26,7 +24,6 @@ Constraints:
 
 ## Where the space goes
 
-- Fixed-height lists reserve 18 rows; a small scene leaves about 13 empty.
 - Overrides take 5 rows when both groups are off and 11 when both are on.
 - Main uses four action rows plus a two-row status box.
 - Output mixes file settings, node settings, a render setting, Path Preview
@@ -51,9 +48,10 @@ Constraints:
 
 Status after the 2.3.0 decision:
 
-- P1.1 is implemented as V5b.
-- P1.2 and P1.7 are implemented in V5.
-- P1.3-P1.6 and P1.8-P1.11 are not scheduled.
+- P1.1 is implemented as V5b; P1.2 and P1.7 are implemented in V5 (2.3.0).
+- P1.9 is implemented in 3.0.3.
+- P1.3, P1.6 and P1.11 are implemented for 3.3.0.
+- P1.4, P1.5, P1.8 and P1.10 are not scheduled.
 - P2 and P3 are not scheduled; do not put P2 into 3.0.0.
 
 ### P1.1. Dynamic list heights (implemented as V5b)
@@ -110,7 +108,7 @@ added View to the old box, three groups would be 7 rows off and 17 on. With
 collapsible groups they are 3 and 16. A closed group hides its fields, so the
 saving can reach 14 rows when all are closed.
 
-### P1.3. Collapse Always Include and isolation
+### P1.3. Collapse Always Include and isolation (implemented for 3.3.0)
 
 Put the Always Include list, Add/Remove, isolation mode and Keep Lights in one
 section:
@@ -153,14 +151,15 @@ This does not reduce rows by itself: the closed state is one row today and
 stays one row. It makes Path Preview consistent with the other sections and
 puts the count in the header.
 
-### P1.6. Compress Main actions and status
+### P1.6. Compress Main actions and status (implemented for 3.3.0)
 
 Proposed layout:
 
 ```text
 [ Export ] [ Analyze ]
-[ Preview Camera ] [ More v ]   More: Cleanup, Restore
+[ Fit Camera ] [ More v ]       More: Cleanup, Restore
 [ Cancel ] [ progress bar ]     only while a job runs
+Rendered / Skipped / Failed      one dimmed row while a job runs
 ```
 
 Keep Export and Analyze as text buttons. Show Cancel next to the progress bar
@@ -168,14 +167,16 @@ while a job runs; do not hide it in a menu. Use `layout.progress(factor=...,
 type='BAR')` for the job instead of the two-row status box. Keep the summary
 label and the analysis warning row.
 
-### P1.7. Pair short fields (implemented in V5)
+### P1.7. Pair short fields (implemented in V5 and 3.3.0)
 
 - Min and Max resolution in one row with short labels.
 - Use `grid_flow(columns=2)` for adjacent short checkboxes in the same panel.
 - In V5, six view toggles in a 3x2 grid instead of six checkboxes.
 
-The Min/Max pair saves one row. The view grid does not save rows against
-`camera_axis`; it avoids the five extra rows that six checkboxes would add.
+The Min/Max pair landed in 3.3.0 and saves one row in Resolution and in its
+override group; the 2.3.0 subset had left the fields stacked. The view grid
+does not save rows against `camera_axis`; it avoids the five extra rows that
+six checkboxes would add.
 
 Do not pair long labels or enums with more than four options.
 
@@ -185,7 +186,7 @@ Refresh, Open Output Folder, Make Active, Copy and Cancel can be icon buttons
 with tooltips. Keep text on Export and Analyze. The open-folder button can sit
 in the same row as the path.
 
-### P1.9. Override marker in target rows
+### P1.9. Override marker in target rows (implemented in 3.0.3)
 
 Draw a small marker in a target row when `override_framing` or
 `override_resolution` is on. The values already exist; no new property or
@@ -197,11 +198,9 @@ operator is needed. This makes overrides visible without opening the block.
 it from the panel or move it into an advanced section. This is a product
 decision because it is convenient for pixel art.
 
-### P1.11. Remove duplicated actions
+### P1.11. Remove duplicated actions (implemented for 3.3.0)
 
-Analyze appears in Main and Problems; Copy appears in Problems and Log. Keep
-Analyze in Main and Problems. Keep Copy in Log only and remove it from
-Problems.
+Analyze stays in Main and Problems; Copy Log stays in Log.
 
 ## P2. Structural changes
 

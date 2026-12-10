@@ -1,6 +1,6 @@
 """Sidebar panels and collection lists."""
 
-from bpy.types import Panel, UIList
+from bpy.types import Menu, Panel, UIList
 
 from .logic import (
     DEPTH_CAPABLE,
@@ -133,6 +133,14 @@ def _draw_view_grid(layout, owner):
             row.prop(owner, field, text=label, toggle=True, expand=True)
 
 
+def _draw_resolution_limits(layout, owner):
+    """Draw Min and Max resolution side by side on one row."""
+    row = layout.row(align=True)
+    row.use_property_split = False
+    row.prop(owner, "min_resolution", text="Min")
+    row.prop(owner, "max_resolution", text="Max")
+
+
 def _draw_framing_override(layout, item):
     col = layout.column(align=True)
     col.prop(item, "camera_margin", text="Margin")
@@ -148,8 +156,7 @@ def _draw_resolution_override(layout, item):
     col.prop(item, "pixels_per_unit")
     col.prop(item, "resolution_multiple", text="Round To")
     col.prop(item, "square_output")
-    col.prop(item, "min_resolution")
-    col.prop(item, "max_resolution")
+    _draw_resolution_limits(col, item)
 
 
 def _draw_overrides(layout, item):
@@ -251,6 +258,16 @@ class BTS_UL_NodeOutputs(UIList):
         split.label(text=item.detail)
 
 
+class BTS_MT_MainMore(Menu):
+    bl_label = "More"
+    bl_idname = "BTS_MT_main_more"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.operator("bts.cleanup", icon='TRASH')
+        layout.operator("bts.restore_collections", icon='LOOP_BACK')
+
+
 class BTS_PT_MainPanel(Panel):
     bl_label = "Blender To Sprites"
     bl_idname = "BTS_PT_main"
@@ -276,24 +293,33 @@ class BTS_PT_MainPanel(Panel):
             summary += f"   Tasks: {tasks}"
         layout.label(text=summary, icon='OUTLINER_COLLECTION')
         status = get_job_status()
-        if status.get("running"):
-            box = layout.box()
-            box.label(text=status.get("text", "Exporting..."), icon='TIME')
-            box.label(
-                text=f"{status.get('current', 0)}/{status.get('total', 0)}  "
-                     f"rendered {status.get('rendered', 0)}  "
-                     f"skipped {status.get('skipped', 0)}  "
-                     f"failed {status.get('failed', 0)}"
-            )
         row = layout.row(align=True)
-        row.operator("bts.batch_export", icon='RENDER_ANIMATION')
-        row = layout.row(align=True)
-        row.operator("bts.analyze", icon='VIEWZOOM')
-        row.operator("bts.cancel_export", icon='CANCEL')
+        row.operator(
+            "bts.batch_export", text="Batch Export", icon='RENDER_ANIMATION'
+        )
+        row.operator("bts.analyze", text="Analyze", icon='VIEWZOOM')
         row = layout.row(align=True)
         row.operator("bts.preview_camera", text="Fit Camera", icon='CON_CAMERASOLVER')
-        row.operator("bts.cleanup", icon='TRASH')
-        layout.operator("bts.restore_collections", icon='LOOP_BACK')
+        row.menu("BTS_MT_main_more", icon='DOWNARROW_HLT', text="More")
+        if status.get("running"):
+            total = int(status.get("total", 0) or 0)
+            current = int(status.get("current", 0) or 0)
+            factor = current / total if total > 0 else 0.0
+            factor = max(0.0, min(1.0, factor))
+            row = layout.row(align=True)
+            row.progress(
+                factor=factor,
+                type='BAR',
+                text=f"{status.get('text', 'Exporting...')}  {current}/{total}",
+            )
+            row.operator("bts.cancel_export", text="", icon='CANCEL')
+            counts = layout.row()
+            counts.scale_y = 0.9
+            counts.label(
+                text=f"Rendered {status.get('rendered', 0)}  "
+                     f"Skipped {status.get('skipped', 0)}  "
+                     f"Failed {status.get('failed', 0)}"
+            )
         if is_relative_unsaved(settings.output_dir):
             box = layout.box()
             box.alert = True
@@ -381,25 +407,30 @@ class BTS_PT_Source(Panel):
         _draw_overrides(layout, _active_target_item(context, settings))
 
         layout.separator(factor=0.5)
-        layout.label(text="Always Include", icon='OUTLINER_COLLECTION')
         include_items = settings.always_include_items
-        if len(include_items) == 0:
-            layout.label(text="No collections selected.", icon='INFO')
-        else:
-            layout.template_list(
-                "BTS_UL_AlwaysInclude",
-                "",
-                settings,
-                "always_include_items",
-                settings,
-                "active_include_index",
-                rows=_list_rows(len(include_items), 1, 3),
-            )
-        row = layout.row(align=True)
-        row.operator("bts.add_always_include", text="Add Active", icon='ADD')
-        row.operator("bts.remove_always_include", text="Remove", icon='REMOVE')
-        layout.prop(settings, "isolation_mode")
-        layout.prop(settings, "keep_lights")
+        header, body = layout.panel("bts_include", default_closed=True)
+        header.label(
+            text=f"Always Include: {len(include_items)}",
+            icon='OUTLINER_COLLECTION',
+        )
+        if body is not None:
+            if len(include_items) == 0:
+                body.label(text="No collections selected.", icon='INFO')
+            else:
+                body.template_list(
+                    "BTS_UL_AlwaysInclude",
+                    "",
+                    settings,
+                    "always_include_items",
+                    settings,
+                    "active_include_index",
+                    rows=_list_rows(len(include_items), 1, 3),
+                )
+            row = body.row(align=True)
+            row.operator("bts.add_always_include", text="Add Active", icon='ADD')
+            row.operator("bts.remove_always_include", text="Remove", icon='REMOVE')
+            body.prop(settings, "isolation_mode")
+            body.prop(settings, "keep_lights")
 
 
 class BTS_PT_Camera(Panel):
@@ -442,9 +473,7 @@ class BTS_PT_Resolution(Panel):
         layout.prop(settings, "pixels_per_unit")
         layout.prop(settings, "resolution_multiple", text="Round To")
         layout.prop(settings, "square_output")
-        col = layout.column(align=True)
-        col.prop(settings, "min_resolution")
-        col.prop(settings, "max_resolution")
+        _draw_resolution_limits(layout, settings)
 
 
 class BTS_PT_Output(Panel):
@@ -642,9 +671,7 @@ class BTS_PT_Problems(Panel):
                     for line in _wrap_text(problem.fix_hint):
                         col.label(text=line)
                 col.separator(factor=0.25)
-        row = layout.row(align=True)
-        row.operator("bts.analyze", icon='VIEWZOOM')
-        row.operator("bts.copy_report", icon='COPYDOWN')
+        layout.operator("bts.analyze", icon='VIEWZOOM')
 
 
 class BTS_PT_Presets(Panel):

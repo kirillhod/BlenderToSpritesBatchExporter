@@ -51,30 +51,32 @@ for the visible active target row.
 
 ## Current state
 
-Recorded after 3.2.4. Row counts are approximate and assume two targets, one
-Always Include collection and no problems.
+Recorded after 3.2.4, updated for the 3.3.0 density pass. Row counts are
+approximate and assume two targets, one Always Include collection and no
+problems.
 
 | Panel | Open rows | Current contents |
 |---|---:|---|
-| Main | 5-9 | target summary; Export; Analyze and Cancel; Preview Camera and Cleanup; Restore Collections; optional job-status box; optional warnings |
-| Collections | 23-29 | export mode; refresh and search; table header; 3-8 target rows; All, None, Active and Activate; Skip Empty; Preview and canvas grid; three collapsible Overrides groups; Always Include; isolation; keep lights |
+| Main | 4-8 | target summary; Export and Analyze; Fit Camera and More; optional progress bar with counts; optional warnings |
+| Collections | 18-24 | export mode; refresh and search; table header; 3-8 target rows; All, None, Active and Activate; Skip Empty; Preview and canvas grid; three collapsible Overrides groups; closed Always Include section (Isolation, Keep Lights) |
 | Camera & Framing | 6 | six view toggles in a 3x2 grid; margin; auto cleanup; padding mode; padding value |
-| Resolution | 5 | pixels per unit; multiple; square output; min; max |
+| Resolution | 4 | pixels per unit; multiple; square output; Min and Max on one row |
 | Output & Naming | 14-26 | main or node output; format; overwrite; Path Preview; conflicts |
-| Problems | 1-20 | grouped full messages, collection and fix hint; Analyze and Copy |
+| Problems | 1-19 | grouped full messages, collection and fix hint; Analyze |
 | Presets | 1 | closed header; built-in preset menu and JSON save/load inside |
 | Log | 1 | `Copy Log` and `Open Log` only |
 
-The default open state is typically 45-60 rows before problem messages, or
+The default open state is typically 38-50 rows before problem messages, or
 about one sidebar screen at 1080p. Content-sized lists no longer reserve empty
 rows: the target list uses 3-8 rows and the smaller lists use 1-4.
 
 ### Main
 
 The summary is one label: `Targets: enabled/visible   Views: n`, plus
-`Tasks: n` after Analyze. Actions use four rows. A running job draws a box with
-two text rows; there is no progress bar. The unsaved-path warning uses an alert
-box; the analysis count is an alert row.
+`Tasks: n` after Analyze. Actions use two rows: Export and Analyze; Fit Camera
+and More (Cleanup, Restore Collections). A running job adds a progress bar with
+Cancel and one dimmed count row. The unsaved-path warning uses an alert box; the
+analysis count is an alert row.
 
 ### Collections
 
@@ -92,15 +94,17 @@ fields use `Margin` and `Round To` so their labels fit at the default width.
 When the active row is filtered out, one muted row says
 `Overrides: no target selected.`
 
-The target list shrinks to its visible rows. The Always Include list uses 1-3
-rows; an empty list shows one info row. Isolation and Keep Lights sit below the
-Add and Remove buttons. The target actions use one even four-column row so
-`All`, `None`, `Active` and `Activate` stay readable at the default width; the
-long `Fit Camera to Active` and `Remove Camera` operator labels are shortened in
-the Main panel and stay complete in their tooltips.
+The target list shrinks to its visible rows; Always Include uses 1-3 rows and an
+empty list shows one info row. The target actions use one even four-column row
+so `All`, `None`, `Active` and `Activate` stay readable; long labels are
+shortened and keep full tooltips.
 
 Target rows show the override marker before the status when at least one group
 is on.
+
+The Always Include block is a closed section by default. Its header shows the
+collection count; the list, Add and Remove, Isolation and Keep Lights live
+inside the body.
 
 The **Preview** button switches the 3D View to camera view for the selected
 target row and uses the export frame and overrides. It hides other collections,
@@ -136,19 +140,18 @@ Output node settings and the general render setting `render.filter_size`.
 Problems groups messages by ERROR, WARNING and INFO. Every message, collection
 and fix hint is drawn in full, wrapped at 48 characters at 0.9 scale.
 
-Presets is closed by default and uses one built-in preset menu with per-item
-tooltips. Log is always open and contains only its two buttons.
+Presets is closed and uses one menu with per-item tooltips. Log is always open
+with two buttons.
 
 ### Lists and actions
 
-Main uses four action rows. Analyze appears in Main and Problems; Copy appears
-in Problems and Log. Secondary actions such as Preview Camera, Cleanup and
-Restore each have a full row.
+Main uses two action rows. Analyze appears in Main and Problems; Copy appears in
+Log only. Fit Camera stays visible; Cleanup and Restore Collections are grouped
+in the More menu.
 
 ### Known gaps
 
 - One sidebar category holds all eight panels.
-- A running job has no progress bar.
 - `render.filter_size` is duplicated outside the Render properties.
 - Collapsed override groups show only their label and checkbox, not the values
   they contain. Animation controls arrive with 3.3.0.
@@ -190,8 +193,8 @@ Restore each have a full row.
   It returns `(header, body)`; draw a `body` only when it is not `None`.
 - `layout.panel` only works at full panel width. It cannot be used inside
   `box`, `row`, `column`, `split` or another constrained layout.
-- The header may contain a checkbox, an operator or a right-aligned summary.
-  This is the preferred place for a group toggle.
+- The header may hold a checkbox, operator or right-aligned summary; prefer it
+  for a group toggle.
 - An override group is a plain checkbox row while off and becomes a panel only
   when checked. This avoids an empty body under an unchecked group.
 - Use a stable `idname`. The open state is stored per region, not per scene.
@@ -216,8 +219,8 @@ Restore each have a full row.
 
 ### Density
 
-- Every row added to the default open state must remove or relocate another
-  row. A new setting goes into a collapsed section unless it is used daily.
+- A new open row must remove or relocate another; new settings start in a
+  collapsed section unless used daily.
 - Density target: the default open state fits roughly one sidebar screen at
   1080p, about 30-35 rows at 100% UI scale. Use it when deciding whether a row
   belongs in the open state. The 2.3.0 subset (P1.1, P1.2 and P1.7) is a
@@ -274,20 +277,20 @@ If a panel starts using `layout.panel` or `layout.panel_prop`, update
 `_FakeLayout` in `tests/smoke_blender.py` so both methods return
 `(self, self)`. The default fake returns `self`, which cannot be unpacked.
 
-Visual checks are mandatory for layout changes. Run Blender at 100% and 150%
-UI scale with an empty scene and with 50 collections. Check that labels are
-not clipped, columns stay aligned, the list does not jump when the selection
-changes and the panel scroll position is stable. Widen the sidebar at 150%:
-the six view buttons expand to fill the panel, and `Margin` / `Remove Camera`
-keep the camera panel readable.
+Visual checks are mandatory. Run Blender at 100% and 150% UI scale with an
+empty scene and with 50 collections. Check labels are not clipped, columns stay
+aligned, the list does not jump when the selection changes and the scroll
+position is stable. At 150%, also widen the sidebar: the six view buttons
+expand to fill the panel, and `Margin` / `Remove Camera` stay readable.
 
 Do not claim a UI change is complete from the draw probe alone.
 
 ## Improvement proposals
 
-P1.1, P1.2 and P1.7 are implemented in 2.3.0 as V5b and V5. The detailed
-catalog, estimates and variants are in [ui-proposals.md](ui-proposals.md); the
-rest is unscheduled.
+P1.1, P1.2 and P1.7 are implemented in 2.3.0 as V5b and V5. P1.9 landed in
+3.0.3; P1.3, P1.6 and P1.11 are implemented for 3.3.0. The detailed catalog,
+estimates and variants are in [ui-proposals.md](ui-proposals.md); the rest is
+unscheduled.
 
 ## Related documents
 

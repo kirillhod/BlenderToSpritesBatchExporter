@@ -74,7 +74,7 @@ The entry point is `run_test()` in `tests/smoke_blender.py`. It calls:
 | `run_collision_test` | sanitized name collisions block the export; temporary camera |
 | `run_target_sync_test` | automatic sync and Outliner linkage |
 | `run_target_filter_test` | `export_source` filter and registry persistence |
-| `run_ui_draw_probe` | every panel draws in every mode, including the canvas grid toggle |
+| `run_ui_draw_probe` | every panel and the Main More menu draw in every mode, including the canvas grid toggle |
 | `run_ui_icon_probe` | icon identifiers resolve |
 
 Add a check here when the change touches target filtering, Outliner linkage,

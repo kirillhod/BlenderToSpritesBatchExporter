@@ -51,6 +51,7 @@ from .operators import (
     BTS_OT_TargetsNone,
 )
 from .ui import (
+    BTS_MT_MainMore,
     BTS_PT_Camera,
     BTS_PT_MainPanel,
     BTS_PT_Output,
@@ -94,6 +95,7 @@ classes = (
     BTS_OT_Cleanup,
     BTS_OT_RestoreCollections,
     BTS_OT_OpenOutputFolder,
+    BTS_MT_MainMore,
     BTS_PT_MainPanel,
     BTS_PT_Source,
     BTS_PT_Camera,

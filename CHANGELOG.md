@@ -2,6 +2,17 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- The Always Include block is a collapsed section with the collection count in
+  its header; the list, Add and Remove, Isolation and Keep Lights live inside.
+- Main uses two action rows: Export and Analyze; Fit Camera and More. Cleanup
+  and Restore Collections moved into the More menu. A running job shows a
+  progress bar with Cancel and one dimmed count row instead of a status box.
+- Min and Max resolution share one row in Resolution and in its override group.
+- Problems keeps Analyze only; Copy Log stays in Log.
+
 ## [3.2.4] - 2026-11-24
 
 ### Changed

@@ -81,7 +81,7 @@ def install():
     class DummyBase:
         pass
 
-    for name in ("Operator", "Panel", "PropertyGroup", "UIList"):
+    for name in ("Operator", "Panel", "PropertyGroup", "UIList", "Menu"):
         setattr(bpy_types, name, type(name, (DummyBase,), {}))
 
     bpy_types.Scene = type("Scene", (DummyBase,), {})

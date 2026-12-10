@@ -1543,6 +1543,7 @@ def run_ui_draw_probe():
             if name.startswith("_draw"):
                 setattr(host, name, getattr(panel, name).__get__(host, panel))
         panel.draw(host, bpy.context)
+    ui.BTS_MT_MainMore.draw(_DrawHost(), bpy.context)
 
 
 def run_ui_icon_probe():
