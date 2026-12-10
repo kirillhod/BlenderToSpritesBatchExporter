@@ -684,6 +684,30 @@ class NodeReachabilityTest(unittest.TestCase):
         active = logic.collect_file_outputs(scene, reachable_only=True)
         self.assertEqual(set(active), {("Connected",)})
 
+    def test_effects_stack_collects_every_rendered_effect(self):
+        def effect(name, tree, enabled=True):
+            return SimpleNamespace(
+                name=name, node_group=tree, enable_for_render=enabled
+            )
+
+        first = FakeNode("CompositorNodeOutputFile", "First Output", [FakeSocket()])
+        second = FakeNode("CompositorNodeOutputFile", "Second Output", [FakeSocket()])
+        disabled = FakeNode("CompositorNodeOutputFile", "Disabled Output", [FakeSocket()])
+        scene = SimpleNamespace(
+            compositor_effects=[
+                effect("One", FakeTree([first])),
+                effect("Two", FakeTree([second])),
+                effect("Off", FakeTree([disabled]), enabled=False),
+            ]
+        )
+
+        nodes = logic.collect_file_outputs(scene)
+        self.assertEqual(
+            set(nodes),
+            {("One", "First Output"), ("Two", "Second Output")},
+        )
+        self.assertIs(nodes[("Two", "Second Output")], second)
+
 
 class NodePathTest(unittest.TestCase):
     def test_prefix_updates_directory_file_name_and_items(self):

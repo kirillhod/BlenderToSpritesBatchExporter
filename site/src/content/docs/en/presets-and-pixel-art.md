@@ -33,7 +33,7 @@ Presets are portable between scenes and machines. They do not contain renders, c
 | Setting | Recommendation |
 | --- | --- |
 | **Filter Size** | `0.01–0.1` for crisp pixels. Blender's default `1.5` blurs small details. |
-| **Transparent Film** | On when sprites need alpha. |
+| **Transparent Film** | On when sprites need alpha. Also sets the scene setting. |
 | **Pixels / Unit** | Controls the final sprite size. Match it to your game's tile grid. |
 | **Round To Multiple Of** | Keeps sprite sizes consistent. Try 8 or 16. |
 | **Padding** | Add a small border so sprites do not touch the canvas edge. |

@@ -28,7 +28,7 @@ Main render settings include:
 - **Format**: PNG, JPEG, EXR, TIFF, WebP, Targa or BMP.
 - **Color**: BW, RGB or RGBA.
 - **Depth**: 8, 16 or 32 bits per channel where the format supports it.
-- **Transparent Film**: write transparent pixels instead of the world background.
+- **Transparent Film**: write transparent pixels instead of the world background. The switch also sets Blender's Transparent Film render setting.
 - **Filter Size**: image filtering. For crisp pixels use `0.01–0.1`; Blender's default `1.5` softens small details.
 
 ## Overwrite policy

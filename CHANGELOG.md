@@ -11,6 +11,18 @@ All notable changes to the project. Versions follow semantic versioning.
 - A **Documentation** item in the add-on **More** menu and documentation links
   in the add-on metadata.
 
+### Changed
+- The Transparent Film switch writes Blender's scene Transparent setting
+  immediately, and saved scenes align the two once on load.
+- Global and per-collection framing and resolution controls refresh an active
+  viewport preview without switching targets.
+
+### Fixed
+- Blender 5.3 compositor effects stack: File Output nodes are collected from
+  every rendered effect, not only the active one. The deprecated scene-level
+  node group pointer is no longer used on 5.3, where it is scheduled to be
+  removed in 6.0.
+
 ## [3.3.1] - 2026-12-10
 
 ### Changed

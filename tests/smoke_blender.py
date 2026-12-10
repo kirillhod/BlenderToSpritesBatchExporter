@@ -89,6 +89,17 @@ def set_engine(scene):
     raise RuntimeError("No supported render engine found")
 
 
+def assign_compositor(scene, tree, name="Smoke Effect"):
+    """Attach a compositor node tree on 5.2 and on the 5.3 effects stack."""
+    effects = getattr(scene, "compositor_effects", None)
+    if effects is not None:
+        effect = effects.new(name)
+        effect.node_group = tree
+        return effect
+    scene.compositing_node_group = tree
+    return None
+
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -162,7 +173,7 @@ def run_compositor_test():
 
     out_dir = tempfile.mkdtemp(prefix="bts_nodes_")
     tree = bpy.data.node_groups.new("BTS Compositor", "CompositorNodeTree")
-    scene.compositing_node_group = tree
+    assign_compositor(scene, tree)
     tree.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
 
     render_layers = tree.nodes.new("CompositorNodeRLayers")
@@ -377,6 +388,153 @@ def run_compositor_test():
         for name in dirs:
             os.rmdir(os.path.join(root, name))
     os.rmdir(out_dir)
+
+
+def run_transparent_mirror_test():
+    """The export switch also drives the scene Transparent Film checkbox."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    settings = scene.bts_settings
+
+    settings.use_transparent = False
+    check(
+        scene.render.film_transparent is False,
+        "Transparent switch did not clear the scene setting",
+    )
+    settings.use_transparent = True
+    check(
+        scene.render.film_transparent is True,
+        "Transparent switch did not set the scene setting",
+    )
+
+    # A file saved before this change aligns once, without changing the
+    # export value it already stores.
+    settings.transparent_migrated = False
+    settings.use_transparent = False
+    scene.render.film_transparent = True
+    logic.migrate_settings(bpy.context, settings)
+    check(
+        scene.render.film_transparent is False,
+        "Migration did not align the scene Transparent Film setting",
+    )
+    check(
+        settings.use_transparent is False,
+        "Migration changed the export Transparent Film value",
+    )
+
+
+def run_compositor_stack_test():
+    """Every rendered compositor effect contributes its File Output nodes."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    effects = getattr(scene, "compositor_effects", None)
+    if effects is None:
+        print("skip effects stack: Blender %s has no compositor_effects" % bpy.app.version_string)
+        return
+
+    set_engine(scene)
+    body = make_collection("Body")
+    add_cube(body, "BodyCube")
+    out_dir = tempfile.mkdtemp(prefix="bts_stack_")
+
+    def effect_tree(name):
+        tree = bpy.data.node_groups.new(name, "CompositorNodeTree")
+        tree.interface.new_socket(
+            name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+        )
+        render_layers = tree.nodes.new("CompositorNodeRLayers")
+        group_output = tree.nodes.new("NodeGroupOutput")
+        tree.links.new(render_layers.outputs["Image"], group_output.inputs["Image"])
+        return tree, render_layers
+
+    first, first_layers = effect_tree("Stack First")
+    first_output = first.nodes.new("CompositorNodeOutputFile")
+    first_output.name = "First Output"
+    first_output.directory = out_dir
+    first_output.file_output_items.new("RGBA", "Sprite")
+    first.links.new(first_layers.outputs["Image"], first_output.inputs["Sprite"])
+    effects.new("First Effect").node_group = first
+
+    second, second_layers = effect_tree("Stack Second")
+    second_output = second.nodes.new("CompositorNodeOutputFile")
+    second_output.name = "Second Output"
+    second_output.directory = out_dir
+    second_output.file_output_items.new("RGBA", "Glow")
+    second.links.new(second_layers.outputs["Image"], second_output.inputs["Glow"])
+    effects.new("Second Effect").node_group = second
+
+    off_dir = os.path.join(out_dir, "off")
+    off, off_layers = effect_tree("Stack Off")
+    off_output = off.nodes.new("CompositorNodeOutputFile")
+    off_output.name = "Off Output"
+    off_output.directory = off_dir
+    off_output.file_output_items.new("RGBA", "Off")
+    off.links.new(off_layers.outputs["Image"], off_output.inputs["Off"])
+    off_effect = effects.new("Off Effect")
+    off_effect.node_group = off
+    off_effect.enable_for_render = False
+
+    nodes = logic.collect_file_outputs(scene)
+    check(
+        ("First Effect", "First Output") in nodes
+        and ("Second Effect", "Second Output") in nodes,
+        "Effects stack nodes were not collected: %r" % (list(nodes),),
+    )
+    check(
+        not any(key[0] == "Off Effect" for key in nodes),
+        "Disabled effects stack node was collected: %r" % (list(nodes),),
+    )
+
+    settings = scene.bts_settings
+    settings.output_dir = out_dir
+    settings.file_format = "PNG"
+    settings.color_mode = "RGBA"
+    settings.color_depth = "8"
+    settings.use_compositor_nodes = True
+    settings.nodes_connected_only = True
+    settings.node_naming = "SUBFOLDER"
+    settings.node_override_base = True
+    settings.write_main_output = False
+    settings.export_source = "ALL"
+    settings.isolation_mode = "EXCLUDE"
+    settings.keep_collections = ""
+    settings.keep_lights = False
+    settings.skip_empty = True
+    settings.auto_cleanup_camera = True
+    settings.camera_axis = "TOP"
+    settings.padding_mode = "PIXELS"
+    settings.padding_pixels = 0
+    settings.pixels_per_unit = 16.0
+    settings.resolution_multiple = 1
+    settings.square_output = False
+    settings.min_resolution = 1
+    settings.max_resolution = 0
+    settings.overwrite_policy = "OVERWRITE"
+    settings.use_transparent = True
+
+    result = bpy.ops.bts.batch_export()
+    check(result == {"FINISHED"}, "Effects stack export did not finish: %r" % (result,))
+    target_dir = os.path.join(out_dir, "Body")
+    rendered = sorted(
+        name for name in os.listdir(target_dir) if name.lower().endswith(".exr")
+    )
+    check(
+        rendered == ["Glow.exr", "Sprite.exr"],
+        "Effects stack outputs: %r" % (rendered,),
+    )
+    check(
+        not os.path.isdir(off_dir) or not os.listdir(off_dir),
+        "Disabled effect wrote a file: %r" % (os.listdir(off_dir) if os.path.isdir(off_dir) else [],),
+    )
+    check(first_output.directory == out_dir, "First effect node was not restored")
+    check(second_output.directory == out_dir, "Second effect node was not restored")
+    check(off_output.directory == off_dir, "Disabled effect node was modified")
 
 
 def run_analysis_and_cancel_test():
@@ -864,7 +1022,7 @@ def run_multi_view_export_test():
 
     # Node mode: every axis gets its own collection subfolder.
     tree = bpy.data.node_groups.new("BTS Multi View", "CompositorNodeTree")
-    scene.compositing_node_group = tree
+    assign_compositor(scene, tree)
     tree.interface.new_socket(
         name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
     )
@@ -2182,7 +2340,7 @@ def run_animation_node_plan_test():
 
     out_dir = tempfile.mkdtemp(prefix="bts_animation_nodes_")
     tree = bpy.data.node_groups.new("BTS Animation", "CompositorNodeTree")
-    scene.compositing_node_group = tree
+    assign_compositor(scene, tree)
     tree.interface.new_socket(
         name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
     )
@@ -2433,6 +2591,24 @@ def run_preview_test():
     check(scene.render.resolution_x > 0, "Preview canvas is empty")
     check(logic.preview_message(scene) == "", "Preview reported a missing Outliner selection")
     body_res_x = scene.render.resolution_x
+
+    # Global framing and resolution changes must refit the preview at once,
+    # without waiting for a target switch.
+    original_padding = settings.padding_pixels
+    settings.padding_pixels = original_padding + 16
+    logic.refresh_preview(scene)
+    padded_x = scene.render.resolution_x
+    check(
+        padded_x > body_res_x,
+        "Preview did not follow a padding change: %r -> %r"
+        % (body_res_x, padded_x),
+    )
+    settings.padding_pixels = original_padding
+    logic.refresh_preview(scene)
+    check(
+        scene.render.resolution_x == body_res_x,
+        "Preview did not restore the canvas after the padding change",
+    )
 
     names = [item.name for item in settings.target_items]
     check(
@@ -2729,6 +2905,8 @@ def run_test():
     run_target_sync_test()
     run_target_filter_test()
     run_analysis_and_cancel_test()
+    run_transparent_mirror_test()
+    run_compositor_stack_test()
     run_compositor_test()
     run_preview_test()
     run_ui_draw_probe()

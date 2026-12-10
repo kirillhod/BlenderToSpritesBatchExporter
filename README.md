@@ -164,7 +164,7 @@ three animation files and the total count.
 | Setting | Tip |
 | --- | --- |
 | [Filter Size](https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/film.html) | Use `0.01-0.1` for crisp pixels. Blender's default `1.5` softens small details. |
-| [Transparent Film](https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/film.html) | Keep it on when sprites need alpha. |
+| [Transparent Film](https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/film.html) | Keep it on when sprites need alpha. The switch also sets the scene's Transparent checkbox. |
 | **Pixels / Unit** | Controls the final sprite size. |
 | **Round To Multiple Of** | Helps keep sprite sizes consistent. |
 

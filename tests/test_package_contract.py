@@ -109,6 +109,7 @@ class RegistrationContractTest(unittest.TestCase):
             "always_include_migrated",
             "layout_migrated",
             "views_migrated",
+            "transparent_migrated",
             "target_search",
             "active_target_index",
             "active_include_index",

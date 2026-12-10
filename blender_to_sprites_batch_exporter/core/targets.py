@@ -290,6 +290,17 @@ def migrate_settings(context, settings):
         apply_view_migration(settings)
         settings.views_migrated = True
 
+    if not getattr(settings, "transparent_migrated", False):
+        # The add-on switch is the export authority; make the scene Transparent
+        # Film checkbox agree once so it does not contradict the panel.
+        scene = getattr(context, "scene", None)
+        if scene is not None:
+            try:
+                scene.render.film_transparent = bool(settings.use_transparent)
+            except Exception:
+                pass
+        settings.transparent_migrated = True
+
     if not getattr(settings, "always_include_migrated", False):
         if len(settings.always_include_items) == 0:
             for name in str(getattr(settings, "keep_collections", "")).split(","):
@@ -479,9 +490,11 @@ def apply_override_toggle(settings, item, group, enabled=None):
         return False
     if bool(getattr(item, seeded, False)):
         return False
+    # Set the flag before copying: every copied field has an update callback
+    # that calls back into this function, and the flag stops the recursion.
+    setattr(item, seeded, True)
     for field in fields:
         setattr(item, field, getattr(settings, field))
-    setattr(item, seeded, True)
     return True
 
 

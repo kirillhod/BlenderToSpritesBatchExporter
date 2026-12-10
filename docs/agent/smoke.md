@@ -61,6 +61,8 @@ The entry point is `run_test()` in `tests/smoke_blender.py`. It calls:
 | --- | --- |
 | `run_policy_checks` | overwrite policy, naming, file plan |
 | `run_compositor_test` | File Output nodes, isolated render |
+| `run_compositor_stack_test` | Blender 5.3 effects stack: every rendered effect is collected, disabled effects are skipped |
+| `run_transparent_mirror_test` | Transparent Film switch sets the scene setting; one-time migration aligns saved files |
 | `run_analysis_and_cancel_test` | analysis cache, cancellation, restore |
 | `run_target_list_test` | target rows, enabled flags, All/None |
 | `run_list_density_test` | 0/2/50 collections, search, content-sized lists |
@@ -70,7 +72,7 @@ The entry point is `run_test()` in `tests/smoke_blender.py`. It calls:
 | `run_view_override_export_test` | six global axes, a two-view target override, per-collection canvases |
 | `run_override_export_test` | per-collection padding/PPU, report, no-override fallback |
 | `run_override_ui_test` | active override row, three collapsible groups, view grid, search and export-mode filters, draw path |
-| `run_preview_test` | preview camera, target isolation, hidden target objects, resolution and camera view; row switching keeps the target and Outliner selection; export exits preview; exit restores the scene |
+| `run_preview_test` | preview camera, target isolation, hidden target objects, resolution and camera view; framing changes refit live; row switching keeps the target and Outliner selection; export exits preview; exit restores the scene |
 | `run_collision_test` | sanitized name collisions block the export; temporary camera |
 | `run_target_sync_test` | automatic sync and Outliner linkage |
 | `run_target_filter_test` | `export_source` filter and registry persistence |

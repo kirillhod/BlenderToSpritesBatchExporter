@@ -761,12 +761,43 @@ def plan_node_outputs_by_collection(collection_names, layout, settings, nodes,
 # COMPOSITOR HELPERS (Blender 5.0+ Optimized)
 # ============================================================
 
+def compositor_trees(scene):
+    """Return ``[(node_tree, key_prefix)]`` for every rendered compositor.
+
+    Blender 5.3 replaced the single compositor node group with an effects
+    stack. Every effect owns a node group and each enabled effect is rendered,
+    so File Output nodes can live in any of them. The scene-level pointer from
+    5.0-5.2 is deprecated in 5.3 and only mirrors the active effect, which may
+    even be disabled for rendering.
+    """
+    effects = getattr(scene, "compositor_effects", None)
+    if effects is not None:
+        trees = []
+        for index, effect in enumerate(effects):
+            if not getattr(effect, "enable_for_render", True):
+                continue
+            tree = getattr(effect, "node_group", None)
+            if tree is None:
+                continue
+            name = str(getattr(effect, "name", "") or "")
+            trees.append((tree, (name or f"effect-{index}",)))
+        return trees
+
+    tree = getattr(scene, "compositing_node_group", None)
+    if tree is not None:
+        return [(tree, ())]
+    tree = getattr(scene, "node_tree", None)
+    return [(tree, ())] if tree is not None else []
+
+
 def get_compositor_tree(scene):
-    # Blender 5.0+ uses compositing_node_group
+    """Return the first compositor tree and whether it is the legacy one."""
+    if getattr(scene, "compositor_effects", None) is not None:
+        trees = compositor_trees(scene)
+        return (trees[0][0], False) if trees else (None, False)
     tree = getattr(scene, "compositing_node_group", None)
     if tree is not None:
         return tree, False
-    # Fallback for edge cases
     return getattr(scene, "node_tree", None), True
 
 
@@ -821,7 +852,7 @@ def _node_has_input_links(node):
 
 
 def collect_file_outputs(scene, reachable_only=False):
-    """Collect File Output nodes.
+    """Collect File Output nodes from every rendered compositor effect.
 
     With ``reachable_only`` a File Output node is kept when it is either an
     ancestor of the compositor output or receives data through an input link.
@@ -829,11 +860,8 @@ def collect_file_outputs(scene, reachable_only=False):
     path to Composite, so the input-link check is what distinguishes a working
     node from a disconnected one.
     """
-    root, _ = get_compositor_tree(scene)
     out = {}
-    if root is None:
-        return out
-    reachable = _reachable_node_pointers(root) if reachable_only else None
+    seen_nodes = set()
     visited_trees = set()
 
     def walk(tree, prefix):
@@ -844,21 +872,25 @@ def collect_file_outputs(scene, reachable_only=False):
             return
         visited_trees.add(tree_key)
         for node in tree.nodes:
-            is_file_output = node.bl_idname == 'CompositorNodeOutputFile'
-            if reachable is not None:
-                active = (
-                    node.as_pointer() in reachable
-                    or _node_has_input_links(node)
-                )
-                if not active:
-                    continue
-            if is_file_output:
+            node_key = node.as_pointer()
+            if node_key in seen_nodes:
+                continue
+            if reachable is not None and not (
+                node_key in reachable or _node_has_input_links(node)
+            ):
+                continue
+            if node.bl_idname == 'CompositorNodeOutputFile':
+                seen_nodes.add(node_key)
                 out[prefix + (node.name,)] = node
-            elif getattr(node, "node_tree", None) is not None:
-                walk(getattr(node, "node_tree", None), prefix + (node.name,))
+                continue
+            sub_tree = getattr(node, "node_tree", None)
+            if sub_tree is not None:
+                walk(sub_tree, prefix + (node.name,))
         visited_trees.discard(tree_key)
 
-    walk(root, tuple())
+    for root, prefix in compositor_trees(scene):
+        reachable = _reachable_node_pointers(root) if reachable_only else None
+        walk(root, prefix)
     return out
 
 

@@ -98,6 +98,22 @@ def _canvas_grid_changed(_self, context):
         pass
 
 
+def _transparent_changed(self, context):
+    """Mirror the export switch in the scene's Transparent Film setting."""
+    scene = getattr(context, "scene", None) or getattr(self, "id_data", None)
+    if scene is None:
+        return
+    try:
+        scene.render.film_transparent = bool(self.use_transparent)
+    except Exception:
+        pass
+    try:
+        from .core.canvas_grid import tag_redraw
+        tag_redraw(context)
+    except Exception:
+        pass
+
+
 def _global_view_changed(self, context):
     try:
         sync_legacy_camera_axis(self)
@@ -231,6 +247,7 @@ class BTS_TargetItem(PropertyGroup):
         default=10.0,
         min=0.01,
         soft_max=1000.0,
+        update=_override_framing_changed,
     )
     padding_mode: EnumProperty(
         name="Padding Mode",
@@ -243,6 +260,7 @@ class BTS_TargetItem(PropertyGroup):
             ('UNITS', "Units", "Padding is a distance in Blender units"),
         ],
         default='PIXELS',
+        update=_override_framing_changed,
     )
     padding_pixels: IntProperty(
         name="Padding",
@@ -253,6 +271,7 @@ class BTS_TargetItem(PropertyGroup):
         default=16,
         min=0,
         soft_max=512,
+        update=_override_framing_changed,
     )
     padding_units: FloatProperty(
         name="Padding",
@@ -263,6 +282,7 @@ class BTS_TargetItem(PropertyGroup):
         default=0.1,
         min=0.0,
         soft_max=100.0,
+        update=_override_framing_changed,
     )
 
     override_resolution: BoolProperty(
@@ -284,6 +304,7 @@ class BTS_TargetItem(PropertyGroup):
         default=100.0,
         min=0.001,
         soft_max=2048.0,
+        update=_override_resolution_changed,
     )
     resolution_multiple: IntProperty(
         name="Round To Multiple Of",
@@ -294,6 +315,7 @@ class BTS_TargetItem(PropertyGroup):
         default=1,
         min=1,
         soft_max=64,
+        update=_override_resolution_changed,
     )
     square_output: BoolProperty(
         name="Square Output",
@@ -302,6 +324,7 @@ class BTS_TargetItem(PropertyGroup):
             "Resolution override is on"
         ),
         default=False,
+        update=_override_resolution_changed,
     )
     min_resolution: IntProperty(
         name="Min Res",
@@ -312,6 +335,7 @@ class BTS_TargetItem(PropertyGroup):
         default=1,
         min=1,
         soft_max=8192,
+        update=_override_resolution_changed,
     )
     max_resolution: IntProperty(
         name="Max Res",
@@ -322,6 +346,7 @@ class BTS_TargetItem(PropertyGroup):
         default=0,
         min=0,
         soft_max=16384,
+        update=_override_resolution_changed,
     )
 
 
@@ -356,6 +381,7 @@ class BTS_Settings(PropertyGroup):
     always_include_migrated: BoolProperty(default=False, options={'HIDDEN'})
     layout_migrated: BoolProperty(default=False, options={'HIDDEN'})
     views_migrated: BoolProperty(default=False, options={'HIDDEN'})
+    transparent_migrated: BoolProperty(default=False, options={'HIDDEN'})
     target_search: StringProperty(
         name="Filter",
         description="Show only target rows whose collection name contains this text",
@@ -440,8 +466,12 @@ class BTS_Settings(PropertyGroup):
     )
     use_transparent: BoolProperty(
         name="Transparent Film",
-        description="Write transparent pixels instead of the world background",
+        description=(
+            "Write transparent pixels instead of the world background. "
+            "Also sets the scene Transparent Film render setting"
+        ),
         default=True,
+        update=_transparent_changed,
     )
     use_compositor_nodes: BoolProperty(
         name="Use File Output Nodes",
@@ -575,6 +605,7 @@ class BTS_Settings(PropertyGroup):
         default=10.0,
         min=0.01,
         soft_max=1000.0,
+        update=_invalidate_analysis,
     )
     auto_cleanup_camera: BoolProperty(
         name="Remove Camera After Export",
@@ -600,6 +631,7 @@ class BTS_Settings(PropertyGroup):
             ('UNITS', "Units", "Padding is a distance in Blender units"),
         ],
         default='PIXELS',
+        update=_invalidate_analysis,
     )
     padding_pixels: IntProperty(
         name="Padding",
@@ -607,6 +639,7 @@ class BTS_Settings(PropertyGroup):
         default=16,
         min=0,
         soft_max=512,
+        update=_invalidate_analysis,
     )
     padding_units: FloatProperty(
         name="Padding",
@@ -614,6 +647,7 @@ class BTS_Settings(PropertyGroup):
         default=0.1,
         min=0.0,
         soft_max=100.0,
+        update=_invalidate_analysis,
     )
 
     pixels_per_unit: FloatProperty(
@@ -625,6 +659,7 @@ class BTS_Settings(PropertyGroup):
         default=100.0,
         min=0.001,
         soft_max=2048.0,
+        update=_invalidate_analysis,
     )
     resolution_multiple: IntProperty(
         name="Round To Multiple Of",
@@ -635,11 +670,13 @@ class BTS_Settings(PropertyGroup):
         default=1,
         min=1,
         soft_max=64,
+        update=_invalidate_analysis,
     )
     square_output: BoolProperty(
         name="Square Output",
         description="Force the same width and height for every sprite",
         default=False,
+        update=_invalidate_analysis,
     )
     min_resolution: IntProperty(
         name="Min Res",
@@ -647,6 +684,7 @@ class BTS_Settings(PropertyGroup):
         default=1,
         min=1,
         soft_max=8192,
+        update=_invalidate_analysis,
     )
     max_resolution: IntProperty(
         name="Max Res",
@@ -654,6 +692,7 @@ class BTS_Settings(PropertyGroup):
         default=0,
         min=0,
         soft_max=16384,
+        update=_invalidate_analysis,
     )
 
     isolation_mode: EnumProperty(
