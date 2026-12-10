@@ -4,7 +4,7 @@ Date: 2026-11-11
 Base: `IMPROVEMENT_PLAN.md` (v3 revision, 2026-11-11)
 Baseline add-on version: 2.0.4
 Target releases: 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.2.0, 2.3.0, 3.0.0, 3.1.0,
-3.1.1, 3.1.2, 3.2.0, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.3.0
+3.1.1, 3.1.2, 3.2.0, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.3.0, 3.3.1
 
 The repository uses `main` as its default and working branch. The v3 work
 started on `feature/improvements-v3` from `origin/main` at `1710a0e`, was
@@ -753,8 +753,8 @@ Viewport-only patches (preview, grid, panel drawing) run the unit suite, one
 smoke version and one screenshot. Both versions are required when output can
 change. The rule is in `AGENTS.md`; the procedure is in `docs/agent/smoke.md`.
 
-Current results at 3.2.4: the unit suite passes; smoke passes in Blender 5.2.3
-LTS and 5.3; the 3.2.4 zip imports, registers and unregisters in both. The
+Current results at 3.3.1: the unit suite passes; smoke passes in Blender 5.2.4
+LTS and 5.3.1; the 3.3.1 zip imports, registers and unregisters in both. The
 reference scene with the new toggles off matches the 2.0.4 export pixel for
 pixel.
 
@@ -791,6 +791,7 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 | M4h | badge above the frame corner | 3.2.4 |
 | M5 | animation implemented | 3.3.0-dev |
 | M6 | 3.3.0 released | 3.3.0 |
+| M6b | target row canvas and animation columns | 3.3.1 |
 
 ---
 
@@ -946,6 +947,16 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 - [x] 5.2.4 LTS and 5.3.1 pass the smoke suite.
 - [x] The 3.3.0 zip installs, enables and disables in 5.2.4 and 5.3.1.
 
+### 3.3.1
+
+- [x] The target row shows Collection, Canvas and, when animation is on, Anim.
+- [x] A gear replaces the collection icon for targets with active overrides.
+- [x] The Anim column shows action and frame counts or `still`.
+- [x] Long canvas sizes stay readable while Anim is on.
+- [x] The UI passes a visual check at 100% and 150%.
+- [x] 5.2.4 LTS and 5.3.1 pass the smoke suite.
+- [x] The 3.3.1 zip installs, enables and disables in 5.2.4 and 5.3.1.
+
 ---
 
 ## 13. Risks of the sequence
@@ -986,20 +997,15 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 
 ## 14. Next working day
 
-Stage C and the 3.0.x patches are complete; 3.1.0 adds the viewport preview,
-3.1.1-3.1.2 fix target switching, refresh rate and export safety, 3.2.0 adds the
-canvas grid, 3.2.1 adds its resolution badge, 3.2.2 moves the toggle next to
-Preview, 3.2.3 shows hidden target objects and 3.2.4 moves the badge above the
-frame's top-left corner. The next work is stage A (3.3.0):
+Stage C, the 3.0.x patches, the preview, canvas grid and animation stages are
+complete. 3.3.0 adds animation export and 3.3.1 splits the target row into
+canvas and animation columns. No implementation task remains; the next step is
+a requested follow-up:
 
-1. Confirm the clean tree, `v3.2.4` and the 3.2.4 zip.
-2. Start A1: animation properties, frame sampling and action discovery.
-3. Keep the current view, override and naming behavior unchanged when
-   `export_animations` is off.
-4. Add smoke coverage for two actions, two views, stable sizes, names, NLA
-   restore and cancel.
-5. Commit one A task at a time and tag each release version. Do not push unless
-   asked.
+1. Confirm the clean tree, `v3.3.1` and the 3.3.1 zip.
+2. Keep changes within the user request; do not add new scope.
+3. Run the checks in `AGENTS.md`, commit and tag each release version. Do not
+   push unless asked.
 
 ---
 

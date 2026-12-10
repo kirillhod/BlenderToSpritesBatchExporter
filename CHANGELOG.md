@@ -2,7 +2,7 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
-## [Unreleased]
+## [3.3.1] - 2026-12-10
 
 ### Changed
 - The collection list shows the canvas and, with Export Animations on, the

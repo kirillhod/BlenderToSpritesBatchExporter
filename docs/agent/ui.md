@@ -52,9 +52,9 @@ for the visible active target row.
 
 ## Current state
 
-Recorded after 3.2.4, updated for the 3.3.0 density pass. Row counts are
-approximate and assume two targets, one Always Include collection and no
-problems.
+Recorded after 3.2.4, updated for the 3.3.0 density pass and 3.3.1 columns. Row
+counts are approximate and assume two targets, one Always Include collection and
+no problems.
 
 | Panel | Open rows | Current contents |
 |---|---:|---|

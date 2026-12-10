@@ -29,14 +29,15 @@ Version 3 does seven things:
 | 7 | Blender 5.3 compatibility | 3.0.0 |
 
 Releases are incremental: **2.1.0-2.1.3**, **2.2.0**, **2.3.0**, **3.0.0**,
-**3.1.0-3.1.2**, **3.2.0-3.2.4** and **3.3.0**.
+**3.1.0-3.1.2**, **3.2.0-3.2.4** and **3.3.0-3.3.1**.
 
 Each stage ships a testable build instead of waiting for the final release. UI
 cleanup is 2.1.0 with review patches through 2.1.3, overrides are 2.2.0,
 multi-view and naming are 2.3.0, and Blender 5.3 plus the combined verification
 is 3.0.0. Viewport preview is 3.1.0 with target and refresh fixes in 3.1.1 and
 3.1.2. The canvas grid is 3.2.0. Animation is 3.3.0 because it reuses the naming
-and canvas rules introduced in 2.3.0; that work is not optional polish.
+and canvas rules introduced in 2.3.0; that work is not optional polish. 3.3.1
+splits the target row into canvas and animation columns.
 
 ### 1.1. Explicit non-goals
 
@@ -119,7 +120,8 @@ supported and tested versions. 3.0.2 replaces the unchecked override panels with
 plain checkbox rows and removes their blank rows; 3.0.3 marks override targets
 in the list; 3.1.0 adds the viewport preview; 3.1.1 and 3.1.2 fix its target
 switching and update rate; 3.2.0 adds the canvas grid, with 3.2.1-3.2.4 as badge,
-toggle and preview patches. Next work is stage A: animation export for 3.3.0.
+toggle and preview patches. 3.3.0 adds animation export; 3.3.1 splits the target
+row into canvas and animation columns.
 
 ---
 
@@ -575,17 +577,18 @@ action slots, NLA and `frame_set`.
 2.1.1 was an intermediate build; its changes are included in 2.1.2, so there is
 no `v2.1.1` tag. The tagged releases are `v2.1.0`, `v2.1.2`, `v2.1.3`, `v2.2.0`,
 `v2.3.0`, `v3.0.0`, `v3.0.1`, `v3.0.2`, `v3.0.3`, `v3.1.0`, `v3.1.1`, `v3.1.2`,
-`v3.2.0`, `v3.2.1`, `v3.2.2`, `v3.2.3`, `v3.2.4` and `v3.3.0`. Stage O was
-released on 2026-11-19; stages V and C followed on 2026-11-24, with 3.0.1-3.0.3
-as override and list patches. 3.1.0 adds the viewport preview; 3.1.1 and 3.1.2
-fix its target switching and update rate; 3.2.0 adds the canvas grid, 3.2.1 adds
-its resolution badge, 3.2.2 moves the toggle next to Preview, 3.2.3 shows
-hidden target objects, 3.2.4 moves the badge above the frame's top-left corner
-and 3.3.0 adds animation export.
+`v3.2.0`, `v3.2.1`, `v3.2.2`, `v3.2.3`, `v3.2.4`, `v3.3.0` and `v3.3.1`. Stage
+O was released on 2026-11-19; stages V and C followed on 2026-11-24, with
+3.0.1-3.0.3 as override and list patches. 3.1.0 adds the viewport preview; 3.1.1
+and 3.1.2 fix its target switching and update rate; 3.2.0 adds the canvas grid,
+3.2.1 adds its resolution badge, 3.2.2 moves the toggle next to Preview, 3.2.3
+shows hidden target objects, 3.2.4 moves the badge above the frame's top-left
+corner, 3.3.0 adds animation export and 3.3.1 splits the target row into canvas
+and animation columns.
 
 The 2.x releases do not change existing output unless the user enables a
 feature. 3.2.0-3.2.4 are viewport guides and change no output. 3.3.0 changes
-output only when `export_animations` is on.
+output only when `export_animations` is on; 3.3.1 changes no output.
 
 ---
 
@@ -736,14 +739,22 @@ output only when `export_animations` is on.
   render settings.
 - README, CHANGELOG, manifest and package contract use 3.3.0.
 
+### 3.3.1
+
+- The target row shows the canvas, and with Export Animations on, a separate
+  Anim column.
+- A gear replaces the collection icon for targets with active overrides.
+- The canvas column shows the size only while Anim is on; views stay visible
+  with Anim off.
+- README, CHANGELOG, manifest and package contract use 3.3.1.
+
 ---
 
 ## 14. Summary
 
 The 2.x work made the exporter safe. Version 3 makes it comfortable and
-expressive without turning it into a platform. Releases 2.1.0-3.2.4 complete the
-interface, override, view, compatibility, preview and grid stages; the
-remaining stage is animation (3.3.0).
+expressive without turning it into a platform. Releases 2.1.0-3.3.1 complete the
+interface, override, view, compatibility, preview, grid and animation stages.
 
 The remaining goals are:
 
