@@ -29,7 +29,7 @@ Version 3 does seven things:
 | 7 | Blender 5.3 compatibility | 3.0.0 |
 
 Releases are incremental: **2.1.0-2.1.3**, **2.2.0**, **2.3.0**, **3.0.0**,
-**3.1.0-3.1.2**, **3.2.0-3.2.4** and **3.3.0-3.3.1**.
+**3.1.0-3.1.2**, **3.2.0-3.2.4**, **3.3.0-3.3.1** and **3.4.0**.
 
 Each stage ships a testable build instead of waiting for the final release. UI
 cleanup is 2.1.0 with review patches through 2.1.3, overrides are 2.2.0,
@@ -37,7 +37,9 @@ multi-view and naming are 2.3.0, and Blender 5.3 plus the combined verification
 is 3.0.0. Viewport preview is 3.1.0 with target and refresh fixes in 3.1.1 and
 3.1.2. The canvas grid is 3.2.0. Animation is 3.3.0 because it reuses the naming
 and canvas rules introduced in 2.3.0; that work is not optional polish. 3.3.1
-splits the target row into canvas and animation columns.
+splits the target row into canvas and animation columns. 3.4.0 adds the
+bilingual documentation site and reads File Output nodes from the Blender 5.3
+compositor effects stack.
 
 ### 1.1. Explicit non-goals
 
@@ -121,7 +123,8 @@ plain checkbox rows and removes their blank rows; 3.0.3 marks override targets
 in the list; 3.1.0 adds the viewport preview; 3.1.1 and 3.1.2 fix its target
 switching and update rate; 3.2.0 adds the canvas grid, with 3.2.1-3.2.4 as badge,
 toggle and preview patches. 3.3.0 adds animation export; 3.3.1 splits the target
-row into canvas and animation columns.
+row into canvas and animation columns. 3.4.0 adds the bilingual documentation
+site, the Blender 5.3 effects stack and live preview refresh.
 
 ---
 
@@ -748,13 +751,24 @@ output only when `export_animations` is on; 3.3.1 changes no output.
   with Anim off.
 - README, CHANGELOG, manifest and package contract use 3.3.1.
 
+### 3.4.0
+
+- The bilingual documentation site in `site/` publishes English and Russian on
+  the same URLs, with search, screenshots, in-page contents and a Legal page.
+- Blender 5.3 compositor effects stack: File Output nodes are read from every
+  effect enabled for rendering; disabled effects are skipped.
+- The Transparent Film switch writes the scene Transparent setting, and an
+  active preview refits while framing or resolution values change.
+- README, CHANGELOG, manifest and package contract use 3.4.0.
+
 ---
 
 ## 14. Summary
 
 The 2.x work made the exporter safe. Version 3 makes it comfortable and
-expressive without turning it into a platform. Releases 2.1.0-3.3.1 complete the
-interface, override, view, compatibility, preview, grid and animation stages.
+expressive without turning it into a platform. Releases 2.1.0-3.4.0 complete the
+interface, override, view, compatibility, preview, grid, animation and
+documentation stages.
 
 The remaining goals are:
 

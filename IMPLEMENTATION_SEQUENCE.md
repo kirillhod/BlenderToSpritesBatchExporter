@@ -4,7 +4,7 @@ Date: 2026-11-11
 Base: `IMPROVEMENT_PLAN.md` (v3 revision, 2026-11-11)
 Baseline add-on version: 2.0.4
 Target releases: 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.2.0, 2.3.0, 3.0.0, 3.1.0,
-3.1.1, 3.1.2, 3.2.0, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.3.0, 3.3.1
+3.1.1, 3.1.2, 3.2.0, 3.2.1, 3.2.2, 3.2.3, 3.2.4, 3.3.0, 3.3.1, 3.4.0
 
 The repository uses `main` as its default and working branch. The v3 work
 started on `feature/improvements-v3` from `origin/main` at `1710a0e`, was
@@ -753,8 +753,8 @@ Viewport-only patches (preview, grid, panel drawing) run the unit suite, one
 smoke version and one screenshot. Both versions are required when output can
 change. The rule is in `AGENTS.md`; the procedure is in `docs/agent/smoke.md`.
 
-Current results at 3.3.1: the unit suite passes; smoke passes in Blender 5.2.4
-LTS and 5.3.1; the 3.3.1 zip imports, registers and unregisters in both. The
+Current results at 3.4.0: the unit suite passes; smoke passes in Blender 5.2.4
+LTS and 5.3.1; the 3.4.0 zip imports, registers and unregisters in both. The
 reference scene with the new toggles off matches the 2.0.4 export pixel for
 pixel.
 
@@ -957,6 +957,16 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 - [x] 5.2.4 LTS and 5.3.1 pass the smoke suite.
 - [x] The 3.3.1 zip installs, enables and disables in 5.2.4 and 5.3.1.
 
+### 3.4.0
+
+- [x] The documentation site builds and every internal link resolves.
+- [x] File Output nodes in every rendered 5.3 effect export; disabled effects
+  are skipped.
+- [x] The Transparent Film switch sets the scene Transparent setting.
+- [x] Framing and resolution changes refit an active preview.
+- [x] 5.2.4 LTS and 5.3.1 pass the smoke suite.
+- [x] The 3.4.0 zip installs, enables and disables in 5.2.4 and 5.3.1.
+
 ---
 
 ## 13. Risks of the sequence
@@ -997,12 +1007,13 @@ Set `BLENDER_EXE` when Blender is not on `PATH`.
 
 ## 14. Next working day
 
-Stage C, the 3.0.x patches, the preview, canvas grid and animation stages are
-complete. 3.3.0 adds animation export and 3.3.1 splits the target row into
-canvas and animation columns. No implementation task remains; the next step is
-a requested follow-up:
+Stage C, the 3.0.x patches, the preview, canvas grid, animation and
+documentation stages are complete. 3.3.0 adds animation export and 3.3.1 splits
+the target row into canvas and animation columns. 3.4.0 adds the bilingual
+documentation site, the Blender 5.3 compositor effects stack and live preview
+refresh. No implementation task remains; the next step is a requested follow-up:
 
-1. Confirm the clean tree, `v3.3.1` and the 3.3.1 zip.
+1. Confirm the clean tree, `v3.4.0` and the 3.4.0 zip.
 2. Keep changes within the user request; do not add new scope.
 3. Run the checks in `AGENTS.md`, commit and tag each release version. Do not
    push unless asked.

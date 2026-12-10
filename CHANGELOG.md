@@ -2,7 +2,7 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
-## [Unreleased]
+## [3.4.0] - 2026-12-10
 
 ### Added
 - A bilingual documentation site in `site/` with English and Russian manuals,
