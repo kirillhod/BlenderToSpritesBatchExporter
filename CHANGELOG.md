@@ -4,6 +4,14 @@ All notable changes to the project. Versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+- Animation export settings: `Export Animations` (off by default) and
+  `Frame Step` (default 1).
+- Animation action discovery for target collections: actions are collected from
+  active animation data and NLA strips, deduplicated by action, and paired with
+  their owner objects, action slots and frame ranges. Output is unchanged while
+  Export Animations is off.
+
 ### Changed
 - The Always Include block is a collapsed section with the collection count in
   its header; the list, Add and Remove, Isolation and Keep Lights live inside.

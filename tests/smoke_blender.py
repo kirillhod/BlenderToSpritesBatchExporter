@@ -1523,6 +1523,117 @@ def run_animation_property_test():
     )
 
 
+def run_animation_discovery_test():
+    """Discover actions, owners, slots and frames without changing the scene."""
+    from blender_to_sprites_batch_exporter import logic
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_addon()
+    scene = bpy.context.scene
+    root = make_collection("Body")
+    child = bpy.data.collections.new("BodyChild")
+    root.children.link(child)
+    shared = add_cube(root, "Shared", (0.0, 0.0, 0.0))
+    solo = add_cube(child, "Solo", (2.0, 0.0, 0.0))
+    nla_owner = add_cube(root, "Nla", (4.0, 0.0, 0.0))
+    add_cube(root, "Still", (6.0, 0.0, 0.0))
+
+    walk = bpy.data.actions.new("Walk")
+    for owner in (shared, solo):
+        owner.animation_data_create()
+        owner.animation_data.action = walk
+        owner.keyframe_insert(data_path="location", frame=1)
+    walk.use_frame_range = True
+    walk.frame_start = 10
+    walk.frame_end = 13
+
+    run = bpy.data.actions.new("Run")
+    nla_owner.animation_data_create()
+    nla_owner.animation_data.action = run
+    nla_owner.keyframe_insert(data_path="location", frame=2)
+    nla_owner.animation_data.action = None
+    track = nla_owner.animation_data.nla_tracks.new()
+    track.strips.new("RunStrip", 1, run)
+
+    shared_before = (shared.animation_data.action, shared.animation_data.action_slot)
+    solo_before = (solo.animation_data.action, solo.animation_data.action_slot)
+    nla_before = (nla_owner.animation_data.action, nla_owner.animation_data.action_slot)
+    frame_before = scene.frame_current
+
+    refs = logic.collect_collection_actions(root)
+    names = [ref.action.name for ref in refs]
+    check(names == ["Run", "Walk"], "Discovered actions: %r" % (names,))
+    run_ref = next(ref for ref in refs if ref.action.name == "Run")
+    walk_ref = next(ref for ref in refs if ref.action.name == "Walk")
+    check(walk_ref.frames == (10, 11, 12, 13), "Walk frames: %r" % (walk_ref.frames,))
+    check(run_ref.frames == (2,), "Run frames: %r" % (run_ref.frames,))
+    check(
+        [owner.name for owner in walk_ref.owner_objects] == ["Shared", "Solo"],
+        "Walk owners: %r" % ([owner.name for owner in walk_ref.owner_objects],),
+    )
+    check(
+        len(walk_ref.owners) == 2
+        and all(owner.slot is not None for owner in walk_ref.owners),
+        "Walk slots were not resolved",
+    )
+    check(
+        walk_ref.owners[0].slot != walk_ref.owners[1].slot,
+        "Shared action owners did not keep their own slots",
+    )
+    check(
+        all(owner.slot.target_id_type == "OBJECT" for owner in walk_ref.owners),
+        "Walk slots are not OBJECT slots",
+    )
+    check(
+        run_ref.owners[0].owner is nla_owner
+        and run_ref.owners[0].slot is not None,
+        "NLA action owner or slot missing",
+    )
+    check(not walk_ref.notes and not run_ref.notes, "Unexpected discovery notes")
+
+    check(
+        (shared.animation_data.action, shared.animation_data.action_slot)
+        == shared_before,
+        "Discovery changed the shared action",
+    )
+    check(
+        (solo.animation_data.action, solo.animation_data.action_slot) == solo_before,
+        "Discovery changed the child action",
+    )
+    check(
+        (nla_owner.animation_data.action, nla_owner.animation_data.action_slot)
+        == nla_before,
+        "Discovery changed the NLA action",
+    )
+    check(scene.frame_current == frame_before, "Discovery changed the frame")
+
+    owners = [owner.owner for ref in refs for owner in ref.owners]
+    snapshot = logic.snapshot_animation(owners)
+    logic.apply_action(walk_ref)
+    check(shared.animation_data.action is walk, "Apply did not assign Walk")
+    check(solo.animation_data.action is walk, "Apply did not assign Walk to the child")
+    logic.apply_action(run_ref)
+    check(nla_owner.animation_data.action is run, "Apply did not assign Run")
+    check(track.mute is True, "Apply did not mute the NLA track")
+
+    logic.restore_animation(snapshot)
+    check(
+        (shared.animation_data.action, shared.animation_data.action_slot)
+        == shared_before,
+        "Restore did not return the shared action",
+    )
+    check(
+        (solo.animation_data.action, solo.animation_data.action_slot) == solo_before,
+        "Restore did not return the child action",
+    )
+    check(
+        (nla_owner.animation_data.action, nla_owner.animation_data.action_slot)
+        == nla_before,
+        "Restore did not return the NLA action",
+    )
+    check(track.mute is False, "Restore did not unmute the NLA track")
+
+
 def run_ui_draw_probe():
     """Call every panel draw path without a real UI layout."""
     from blender_to_sprites_batch_exporter import ui
@@ -1890,6 +2001,7 @@ def run_test():
     run_override_property_test()
     run_view_property_test()
     run_animation_property_test()
+    run_animation_discovery_test()
     run_multi_view_export_test()
     run_view_override_export_test()
     run_override_export_test()

@@ -35,6 +35,7 @@ do not re-read it. Read only the row you need.
 | Framing, padding, camera fit | `core/framing.py` | plan §5-§6 | `test_logic_unit.py` |
 | Output paths, collisions, File Output nodes | `core/output.py` | plan §6.4; sequence V3-V4 | `test_logic_unit.py` |
 | Bounds, isolation, hide and exclude state | `core/scene.py` | plan §3; sequence C1 | smoke |
+| Animation discovery, frames, apply and restore | `core/animation.py` | plan 7; sequence A2-A4 | `test_logic_unit.py` + smoke |
 | Presets, save and load | `core/presets.py` | plan §6.2 | `test_logic_unit.py` |
 | Properties and update callbacks | `properties.py` | sequence O1, V1, A1 | contract test |
 | Operators and tooltips | `operators.py` | plan §4.5; sequence U6 | contract test |
@@ -71,6 +72,7 @@ re-exports `core.*`; `core.*` never imports `ui` or `operators`.
 | `core/job.py` | problems, analysis token, preflight, `BatchJob`, report |
 | `core/output.py` | main-render paths, collisions, File Output node plans |
 | `core/preview.py` | viewport preview state, camera view, isolation and refresh |
+| `core/animation.py` | action discovery, owner slots, frame ranges, apply and restore |
 | `core/presets.py` | built-in and JSON presets |
 | `core/common.py` | path helpers and image settings |
 | `logic.py` | compatibility facade over `core.*` |

@@ -1511,5 +1511,233 @@ class TargetStatusTest(unittest.TestCase):
         self.assertEqual([item.size_status for item in items], ["", ""])
 
 
+class FakeActionSlot:
+    def __init__(self, identifier, target_id_type="OBJECT"):
+        self.identifier = identifier
+        self.name_display = identifier
+        self.target_id_type = target_id_type
+
+
+class FakeAction:
+    def __init__(self, name, start=1.0, end=1.0, slots=(), use_frame_range=False):
+        self.name = name
+        self.frame_start = start
+        self.frame_end = end
+        self.use_frame_range = use_frame_range
+        self.slots = list(slots)
+
+    @property
+    def frame_range(self):
+        return (self.frame_start, self.frame_end)
+
+
+class FakeNlaStrip:
+    def __init__(self, action, slot=None):
+        self.action = action
+        self.action_slot = slot
+
+
+class FakeNlaTrack:
+    def __init__(self, strips=(), mute=False):
+        self.strips = list(strips)
+        self.mute = mute
+
+
+class FakeAnimationData:
+    def __init__(self, action=None, slot=None, tracks=()):
+        self.action = action
+        self.action_slot = slot
+        self.nla_tracks = list(tracks)
+
+
+class FakeAnimatedOwner:
+    def __init__(self, name, animation=None):
+        self.name = name
+        self.id_type = "OBJECT"
+        self.animation_data = animation
+
+    def animation_data_create(self):
+        self.animation_data = FakeAnimationData()
+        return self.animation_data
+
+    def animation_data_clear(self):
+        self.animation_data = None
+
+
+class FakeAnimatedCollection:
+    def __init__(self, name, objects=(), children=()):
+        self.name = name
+        self.objects = list(objects)
+        self.children = list(children)
+
+
+class AnimationDiscoveryTest(unittest.TestCase):
+    def test_collects_actions_from_active_and_nla(self):
+        walk_a = FakeActionSlot("OBA")
+        walk_b = FakeActionSlot("OBB")
+        walk = FakeAction("Walk", 10.0, 13.0, [walk_a, walk_b], True)
+        run_slot = FakeActionSlot("OBN")
+        run = FakeAction("Run", 2.0, 2.0, [run_slot])
+        shared = FakeAnimatedOwner("Shared", FakeAnimationData(walk, walk_a))
+        solo = FakeAnimatedOwner("Solo", FakeAnimationData(walk, walk_b))
+        nla = FakeAnimatedOwner(
+            "Nla",
+            FakeAnimationData(
+                None,
+                None,
+                [FakeNlaTrack([FakeNlaStrip(run, run_slot)], mute=True)],
+            ),
+        )
+        still = FakeAnimatedOwner("Still", FakeAnimationData())
+        collection = FakeAnimatedCollection(
+            "Body",
+            [shared, still],
+            [FakeAnimatedCollection("Child", [solo, nla])],
+        )
+
+        refs = logic.collect_collection_actions(collection)
+
+        self.assertEqual([ref.action.name for ref in refs], ["Run", "Walk"])
+        run_ref, walk_ref = refs
+        self.assertEqual(run_ref.frames, (2,))
+        self.assertEqual(walk_ref.frames, (10, 11, 12, 13))
+        self.assertEqual(walk_ref.owner_objects, (shared, solo))
+        self.assertEqual(
+            [ref.slot for ref in walk_ref.owners], [walk_a, walk_b]
+        )
+        self.assertEqual(run_ref.owners[0].owner, nla)
+        self.assertEqual(run_ref.owners[0].slot, run_slot)
+        self.assertEqual(walk_ref.notes, ())
+
+    def test_active_slot_wins_over_nla_slot(self):
+        active_slot = FakeActionSlot("Active")
+        nla_slot = FakeActionSlot("Nla")
+        action = FakeAction("Walk", 1.0, 1.0, [active_slot, nla_slot])
+        track = FakeNlaTrack([FakeNlaStrip(action, nla_slot)])
+        owner = FakeAnimatedOwner(
+            "Body", FakeAnimationData(action, active_slot, [track])
+        )
+
+        refs = logic.collect_collection_actions(
+            FakeAnimatedCollection("Body", [owner])
+        )
+
+        self.assertEqual(len(refs), 1)
+        self.assertEqual(len(refs[0].owners), 1)
+        self.assertEqual(refs[0].owners[0].slot, active_slot)
+
+    def test_fallback_slot_and_notes(self):
+        first = FakeActionSlot("First")
+        second = FakeActionSlot("Second")
+        ambiguous = FakeAction("Walk", 1.0, 1.0, [first, second])
+        armature = FakeActionSlot("Pose", "ARMATURE")
+        wrong_type = FakeAction("Pose", 1.0, 1.0, [armature])
+        legacy = FakeAction("Legacy", 1.0, 1.0, [])
+        owners = [
+            FakeAnimatedOwner("A", FakeAnimationData(ambiguous)),
+            FakeAnimatedOwner("B", FakeAnimationData(wrong_type)),
+            FakeAnimatedOwner("C", FakeAnimationData(legacy)),
+        ]
+
+        refs = logic.collect_collection_actions(
+            FakeAnimatedCollection("Body", owners)
+        )
+        by_name = {ref.action.name: ref for ref in refs}
+
+        self.assertEqual(by_name["Walk"].owners[0].slot, first)
+        self.assertTrue(
+            any("2 compatible slots" in note for note in by_name["Walk"].notes)
+        )
+        self.assertIsNone(by_name["Pose"].owners[0].slot)
+        self.assertTrue(
+            any("no OBJECT slot" in note for note in by_name["Pose"].notes)
+        )
+        self.assertIsNone(by_name["Legacy"].owners[0].slot)
+        self.assertEqual(by_name["Legacy"].notes, ())
+
+    def test_action_frames_rounds_outward(self):
+        manual = FakeAction("Manual", 10.2, 13.1, (), True)
+        self.assertEqual(logic.action_frames(manual), (10, 11, 12, 13, 14))
+        self.assertEqual(logic.action_frames(manual, 3), (10, 13))
+
+        auto = FakeAction("Auto", 1.2, 5.8)
+        self.assertEqual(logic.action_frames(auto), (1, 2, 3, 4, 5, 6))
+        reversed_bounds = FakeAction("Reversed", 5.8, 1.2)
+        self.assertEqual(
+            logic.action_frames(reversed_bounds, 0), (1, 2, 3, 4, 5, 6)
+        )
+        self.assertEqual(logic.action_frames(FakeAction("Single", 2.0, 2.0)), (2,))
+        self.assertEqual(logic.action_frames(FakeAction("Broken", None, 1.0)), ())
+
+    def test_apply_and_restore_animation(self):
+        old_slot = FakeActionSlot("Old")
+        new_slot = FakeActionSlot("New")
+        old_action = FakeAction("Idle", 1.0, 1.0, [old_slot])
+        new_action = FakeAction("Walk", 10.0, 12.0, [new_slot])
+        tracks = [FakeNlaTrack(mute=False), FakeNlaTrack(mute=True)]
+        owner = FakeAnimatedOwner(
+            "Body", FakeAnimationData(old_action, old_slot, tracks)
+        )
+        ref = logic.ActionRef(
+            new_action, (logic.OwnerRef(owner, new_slot),), (10, 11, 12)
+        )
+
+        snapshot = logic.snapshot_animation([owner])
+        logic.apply_action(ref)
+        self.assertIs(owner.animation_data.action, new_action)
+        self.assertIs(owner.animation_data.action_slot, new_slot)
+        self.assertEqual(
+            [track.mute for track in owner.animation_data.nla_tracks],
+            [True, True],
+        )
+
+        logic.restore_animation(snapshot)
+        self.assertIs(owner.animation_data.action, old_action)
+        self.assertIs(owner.animation_data.action_slot, old_slot)
+        self.assertEqual(
+            [track.mute for track in owner.animation_data.nla_tracks],
+            [False, True],
+        )
+
+    def test_apply_creates_animation_data_and_restore_clears_it(self):
+        slot = FakeActionSlot("New")
+        action = FakeAction("Walk", 1.0, 1.0, [slot])
+        owner = FakeAnimatedOwner("Body")
+
+        snapshot = logic.snapshot_animation([owner])
+        logic.apply_action(
+            logic.ActionRef(action, (logic.OwnerRef(owner, slot),), (1,))
+        )
+        self.assertIsNotNone(owner.animation_data)
+
+        logic.restore_animation(snapshot)
+        self.assertIsNone(owner.animation_data)
+
+    def test_collect_leaves_animation_untouched(self):
+        slot = FakeActionSlot("Slot")
+        action = FakeAction("Walk", 1.0, 1.0, [slot])
+        track = FakeNlaTrack(mute=True)
+        owner = FakeAnimatedOwner("Body", FakeAnimationData(action, slot, [track]))
+        before = (
+            owner.animation_data.action,
+            owner.animation_data.action_slot,
+            tuple(track.mute for track in owner.animation_data.nla_tracks),
+        )
+
+        logic.collect_collection_actions(FakeAnimatedCollection("Body", [owner]))
+
+        after = (
+            owner.animation_data.action,
+            owner.animation_data.action_slot,
+            tuple(track.mute for track in owner.animation_data.nla_tracks),
+        )
+        self.assertEqual(before, after)
+
+    def test_snapshot_deduplicates_owners(self):
+        owner = FakeAnimatedOwner("Body")
+        snapshot = logic.snapshot_animation([owner, logic.OwnerRef(owner)])
+        self.assertEqual(len(snapshot.entries), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
