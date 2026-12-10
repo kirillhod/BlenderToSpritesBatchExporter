@@ -18,7 +18,8 @@ from .logic import (
 
 
 # Share of the row left for the collection name; the rest is the status column.
-_TARGET_NAME_FACTOR = 0.55
+_TARGET_NAME_FACTOR = 0.44
+_TARGET_CANVAS_FACTOR = 0.58
 _PREVIEW_NAME_FACTOR = 0.42
 _NODE_NAME_FACTOR = 0.42
 _VIEW_TOGGLES = (
@@ -71,6 +72,18 @@ def _target_status_text(status, compact=False):
     if compact:
         return "skipped"
     return f"Skipped: {value}"
+
+
+def _target_animation_text(status, compact=False):
+    """Explain the value shown in the target animation column."""
+    value = str(status or "").strip()
+    if not value:
+        return ""
+    if compact:
+        value = value.replace(" actions", "a").replace(" action", "a")
+        value = value.replace(" frames", "f").replace(" frame", "f")
+        value = value.replace(", ", " ")
+    return value
 
 
 def _target_counts(context, settings):
@@ -197,18 +210,30 @@ class BTS_UL_Targets(UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
         row.prop(item, "enabled", text="")
-        split = row.split(factor=_TARGET_NAME_FACTOR, align=True)
-        split.label(text=item.name, icon='OUTLINER_COLLECTION')
+        content = row.split(factor=_TARGET_NAME_FACTOR, align=True)
+        content.label(
+            text=item.name,
+            icon=(
+                'PREFERENCES'
+                if active_override_groups(item)
+                else 'OUTLINER_COLLECTION'
+            ),
+        )
         analysis = peek_cached_analysis(context.scene)
         status = ""
         if analysis is not None and item.size_status:
             status = _target_status_text(item.size_status, compact=True)
         elif not item.enabled:
             status = "disabled"
-        if active_override_groups(item):
-            split.label(text=status, icon='DECORATE_OVERRIDE')
-        elif status:
-            split.label(text=status)
+        settings = getattr(getattr(context, "scene", None), "bts_settings", None)
+        if bool(getattr(settings, "export_animations", False)):
+            tail = content.split(factor=_TARGET_CANVAS_FACTOR, align=True)
+            tail.label(text=status)
+            tail.label(
+                text=_target_animation_text(item.animation_status, compact=True)
+            )
+        else:
+            content.label(text=status)
 
     def filter_items(self, context, data, propname):
         items = getattr(data, propname)
@@ -364,9 +389,14 @@ class BTS_PT_Source(Panel):
         if visible_rows:
             header_row = list_layout.row(align=True)
             header_row.label(icon='BLANK1')
-            split = header_row.split(factor=_TARGET_NAME_FACTOR, align=True)
-            split.label(text="Collection", icon='OUTLINER_COLLECTION')
-            split.label(text="Canvas / status")
+            content = header_row.split(factor=_TARGET_NAME_FACTOR, align=True)
+            content.label(text="Collection", icon='OUTLINER_COLLECTION')
+            if settings.export_animations:
+                tail = content.split(factor=_TARGET_CANVAS_FACTOR, align=True)
+                tail.label(text="Canvas")
+                tail.label(text="Anim")
+            else:
+                content.label(text="Canvas")
             list_layout.template_list(
                 "BTS_UL_Targets",
                 "",

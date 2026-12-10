@@ -1352,9 +1352,13 @@ def run_target_sync_test():
     check("Extra" not in names, "Auto-sync did not drop a deleted collection: %r" % (names,))
 
     body_item.size_status = "512x304"
+    body_item.animation_status = "3 frames"
     logic.clear_analysis_cache(scene)
     check(
-        all(not item.size_status for item in settings.target_items),
+        all(
+            not item.size_status and not item.animation_status
+            for item in settings.target_items
+        ),
         "Clearing the analysis did not clear row statuses",
     )
 
@@ -1840,6 +1844,25 @@ def run_animation_export_test():
     check(
         still_target.action_plans == () and still_target.frame_count == 0,
         "Still target reports animation data",
+    )
+    body_item = next(
+        item for item in settings.target_items if item.name == "Body"
+    )
+    prop_item = next(
+        item for item in settings.target_items if item.name == "Prop"
+    )
+    check(
+        body_item.animation_status == "2 actions, 6 frames",
+        "Animated row status: %r" % (body_item.animation_status,),
+    )
+    check(
+        prop_item.animation_status == "still",
+        "Still row animation status: %r" % (prop_item.animation_status,),
+    )
+    check(
+        "frames" not in body_item.size_status,
+        "Canvas status still contains animation frames: %r"
+        % (body_item.size_status,),
     )
     check(
         len(analysis.tasks) == 7,
@@ -2330,6 +2353,23 @@ def run_ui_draw_probe():
                 setattr(host, name, getattr(panel, name).__get__(host, panel))
         panel.draw(host, bpy.context)
     ui.BTS_MT_MainMore.draw(_DrawHost(), bpy.context)
+
+    settings = bpy.context.scene.bts_settings
+    for animated in (False, True):
+        settings.export_animations = animated
+        for index, item in enumerate(settings.target_items):
+            ui.BTS_UL_Targets.draw_item(
+                None,
+                bpy.context,
+                _FakeLayout(),
+                settings,
+                item,
+                'OUTLINER_COLLECTION',
+                settings,
+                "active_target_index",
+                index,
+            )
+    settings.export_animations = False
 
 
 def run_ui_icon_probe():

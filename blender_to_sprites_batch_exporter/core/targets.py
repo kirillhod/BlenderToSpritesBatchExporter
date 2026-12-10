@@ -568,6 +568,22 @@ def format_target_status(res_x, res_y, view_count=1, frame_count=0, skip_reason=
     return text
 
 
+def format_target_animation(action_count=0, frame_count=0, animated=False):
+    """Short animation summary for the dedicated target row column."""
+    if not animated:
+        return ""
+    actions = int(action_count or 0)
+    frames = int(frame_count or 0)
+    if actions <= 0:
+        return "still"
+    if actions == 1:
+        return f"{frames} frame" + ("" if frames == 1 else "s")
+    return (
+        f"{actions} actions, "
+        f"{frames} frame" + ("" if frames == 1 else "s")
+    )
+
+
 def _clear_collection(items):
     """Remove every item from a Blender collection property."""
     if items is None:
@@ -660,6 +676,7 @@ def clear_target_status(scene):
         return
     for item in settings.target_items:
         item.size_status = ""
+        item.animation_status = ""
     _clear_collection(getattr(settings, "preview_items", None))
     _clear_collection(getattr(settings, "node_items", None))
     if hasattr(settings, "preview_summary"):
@@ -677,9 +694,11 @@ def update_target_status(settings, analysis):
     _update_output_lists(settings, analysis)
     for item in settings.target_items:
         item.size_status = ""
+        item.animation_status = ""
     if analysis is None:
         return
     views = target_view_count(settings)
+    animated = bool(getattr(settings, "export_animations", False))
     for target in analysis.targets:
         item = get_target_item(settings, target.name)
         if item is None:
@@ -694,8 +713,12 @@ def update_target_status(settings, analysis):
             item.size_status = format_target_status(
                 target.frame.res_x,
                 target.frame.res_y,
-                view_count=target_views,
-                frame_count=frames,
+                view_count=0 if animated else target_views,
+            )
+            item.animation_status = format_target_animation(
+                len(getattr(target, "action_plans", ()) or ()),
+                frames,
+                animated,
             )
         else:
             item.size_status = ""

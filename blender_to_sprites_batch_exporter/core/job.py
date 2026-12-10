@@ -1339,13 +1339,18 @@ class BatchJob:
         rd.resolution_y = canvas.res_y
         target = getattr(tasks[0], "target", None)
         view_count = len(getattr(target, "axes", ()) or ())
+        animated = bool(getattr(settings, "export_animations", False))
         item = get_target_item(settings, collection.name)
         if item is not None:
             item.size_status = format_target_status(
                 canvas.res_x,
                 canvas.res_y,
-                view_count=view_count,
-                frame_count=int(getattr(target, "frame_count", 0) or 0),
+                view_count=0 if animated else view_count,
+            )
+            item.animation_status = format_target_animation(
+                len(getattr(target, "action_plans", ()) or ()),
+                int(getattr(target, "frame_count", 0) or 0),
+                animated,
             )
 
         hide_failures = []

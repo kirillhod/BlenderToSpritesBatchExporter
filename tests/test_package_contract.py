@@ -150,6 +150,7 @@ class RegistrationContractTest(unittest.TestCase):
             "name",
             "enabled",
             "size_status",
+            "animation_status",
             "override_view",
             "override_view_seeded",
             "view_top",
@@ -236,13 +237,16 @@ class UiTextContractTest(unittest.TestCase):
         self.assertEqual(ui.BTS_PT_Report.bl_label, "Log")
         self.assertNotIn("bl_options", ui.BTS_PT_Report.__dict__)
 
-    def test_target_list_has_a_fixed_status_column(self):
+    def test_target_list_has_fixed_columns(self):
         source = (
             ROOT / "blender_to_sprites_batch_exporter" / "ui.py"
         ).read_text(encoding="utf-8")
         self.assertIn("_TARGET_NAME_FACTOR", source)
         self.assertIn("row.split(factor=_TARGET_NAME_FACTOR", source)
-        self.assertIn('text="Canvas / status"', source)
+        self.assertIn("_TARGET_CANVAS_FACTOR", source)
+        self.assertIn("'PREFERENCES'", source)
+        self.assertIn('text="Canvas"', source)
+        self.assertIn('text="Anim"', source)
         self.assertIn("use_property_split = False", source)
         self.assertNotIn("layout.alignment = 'LEFT'", source)
         self.assertNotIn("row.alignment = 'LEFT'", source)
@@ -316,6 +320,25 @@ class UiHelperTest(unittest.TestCase):
             "skipped",
         )
         self.assertEqual(ui._target_status_text("", compact=True), "")
+
+    def test_compact_target_animation_fits_the_animation_column(self):
+        self.assertEqual(ui._target_animation_text(""), "")
+        self.assertEqual(ui._target_animation_text("still", compact=True), "still")
+        self.assertEqual(
+            ui._target_animation_text("8 frames", compact=True), "8f"
+        )
+        self.assertEqual(
+            ui._target_animation_text("2 actions, 8 frames", compact=True),
+            "2a 8f",
+        )
+        self.assertEqual(
+            ui._target_animation_text("1 action, 1 frame", compact=True),
+            "1a 1f",
+        )
+        self.assertEqual(
+            ui._target_animation_text("2 actions, 8 frames"),
+            "2 actions, 8 frames",
+        )
 
     def test_target_filter_keeps_all_items_without_search(self):
         ulist = ui.BTS_UL_Targets()

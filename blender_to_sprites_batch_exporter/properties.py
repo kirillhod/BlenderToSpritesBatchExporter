@@ -151,6 +151,7 @@ class BTS_TargetItem(PropertyGroup):
     name: StringProperty(name="Collection")
     enabled: BoolProperty(name="Export", default=True, update=_invalidate_analysis)
     size_status: StringProperty(name="Status", default="")
+    animation_status: StringProperty(name="Animation", default="")
 
     override_view: BoolProperty(
         name="Override View",

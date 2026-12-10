@@ -81,11 +81,11 @@ alert rows.
 
 ### Collections
 
-The export mode and the search field filter the target table. A row shows the
-enabled checkbox, the collection name and `Canvas / status`. It shows the
-canvas after Analyze, `skipped` for an empty collection and `disabled` for an
-off target. With animation, the canvas adds a compact frame count (`3f`);
-multiple views add `4v`.
+The export mode and search filter the target table. A row shows the enabled
+checkbox, collection name and icon, the canvas and, when Export Animations is
+on, an Anim column with `2a 8f` or `still`. The canvas appears after Analyze
+with `4v` for multiple views, `skipped` for an empty collection and `disabled`
+for an off target; with Anim on it shows the size only.
 
 The three Overrides groups belong to the visible active row. Each is a
 full-width checkbox row while off; checking it makes a collapsible section with
@@ -99,8 +99,7 @@ list one info row. Target actions use one even four-column row so `All`, `None`,
 `Active` and `Activate` stay readable; long labels are shortened but keep
 tooltips.
 
-Target rows show the override marker before the status when at least one group
-is on.
+A gear replaces the collection icon when at least one group is on.
 
 The Always Include block is a closed section by default. Its header shows the
 collection count; the list, Add and Remove, Isolation and Keep Lights live
@@ -178,7 +177,7 @@ with two buttons.
   `use_property_split = False` and `use_property_decorate = False`.
   Otherwise rows inherit property-split layout and appear centred.
 - Draw a compact header above the list when the list has two columns.
-- Target rows use the fixed `Collection` / `Canvas / status` table.
+- Target rows use fixed `Collection`, `Canvas` and `Anim` columns.
 - A skipped target shows the short `skipped` marker and stays compact.
 - Path Preview and node information are compact lists, not boxes that grow
   with the data.

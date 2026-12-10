@@ -1629,17 +1629,63 @@ class TargetStatusTest(unittest.TestCase):
     def test_missing_size_is_empty(self):
         self.assertEqual(logic.format_target_status(0, 0), "")
 
+    def test_animation_status_counts_actions_and_frames(self):
+        self.assertEqual(
+            logic.format_target_animation(1, 1, animated=True), "1 frame"
+        )
+        self.assertEqual(
+            logic.format_target_animation(1, 6, animated=True), "6 frames"
+        )
+        self.assertEqual(
+            logic.format_target_animation(2, 6, animated=True),
+            "2 actions, 6 frames",
+        )
+        self.assertEqual(
+            logic.format_target_animation(0, 0, animated=True), "still"
+        )
+        self.assertEqual(logic.format_target_animation(2, 6, animated=False), "")
+
+    def test_update_target_status_separates_animation_from_canvas(self):
+        settings = make_settings(
+            export_animations=True,
+            view_front=True,
+            view_back=True,
+            view_right=True,
+        )
+        settings.target_items = [
+            SimpleNamespace(
+                name="Body", size_status="", animation_status=""
+            )
+        ]
+        target = SimpleNamespace(
+            name="Body",
+            skip_reason="",
+            frame=SimpleNamespace(res_x=512, res_y=512),
+            axes=("TOP", "FRONT", "BACK", "RIGHT"),
+            frame_count=12,
+            action_plans=(object(), object()),
+        )
+        logic.update_target_status(
+            settings, SimpleNamespace(targets=[target])
+        )
+        item = settings.target_items[0]
+        self.assertEqual(item.size_status, "512x512")
+        self.assertEqual(item.animation_status, "2 actions, 12 frames")
+
     def test_view_count_is_one_before_multi_view(self):
         self.assertEqual(logic.target_view_count(make_settings()), 1)
 
     def test_clear_target_status(self):
         items = [
-            SimpleNamespace(size_status="512x304"),
-            SimpleNamespace(size_status="skipped"),
+            SimpleNamespace(size_status="512x304", animation_status="3 frames"),
+            SimpleNamespace(size_status="skipped", animation_status=""),
         ]
         scene = SimpleNamespace(bts_settings=SimpleNamespace(target_items=items))
         logic.clear_target_status(scene)
-        self.assertEqual([item.size_status for item in items], ["", ""])
+        self.assertEqual(
+            [(item.size_status, item.animation_status) for item in items],
+            [("", ""), ("", "")],
+        )
 
 
 class FakeActionSlot:

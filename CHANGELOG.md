@@ -2,6 +2,15 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- The collection list shows the canvas and, with Export Animations on, the
+  animation in separate columns. A gear replaces the collection icon when a
+  target has an active override. The Anim column shows action and frame counts
+  or `still`; the canvas column shows the size only while Anim is on, so long
+  resolutions stay readable.
+
 ## [3.3.0] - 2026-12-10
 
 ### Added

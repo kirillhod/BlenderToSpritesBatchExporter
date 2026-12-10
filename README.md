@@ -78,8 +78,10 @@ Selecting a collection in the Outliner also selects its target row, and
 selecting a target row selects that collection in the Outliner.
 
 After **Analyze**, each row shows the canvas that will be produced, for example
-`512x304` or `512x512, 4 views`. The row is empty before an analysis and after
-any setting change that invalidates it.
+`512x304` or `512x512, 4 views`. With **Export Animations** on, a separate
+`Anim` column shows the action and frame counts, or `still` for a collection
+without actions; the canvas column then shows the size only. The row is empty
+before an analysis and after any setting change that invalidates it.
 
 ### Views
 
