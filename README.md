@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="site/public/logo.png" width="120" height="120" alt="Blender To Sprites Batch Exporter logo">
+</p>
+
 <h1 align="center">Blender To Sprites Batch Exporter</h1>
 
 <p align="center"><a href="https://github.com/kirillhod/BlenderToSpritesBatchExporter/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/kirillhod/BlenderToSpritesBatchExporter?sort=semver&label=release"></a> <a href="https://docs.blender.org/manual/en/5.2/"><img alt="Blender 5.2 or newer" src="https://img.shields.io/badge/Blender-5.2%2B-orange"></a> <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a></p>

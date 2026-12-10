@@ -2,6 +2,12 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- The project logo now appears in the README, the documentation site header and
+  home page, the favicons and the 1200 × 630 share card.
+
 ## [3.4.0] - 2026-12-10
 
 ### Added

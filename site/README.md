@@ -29,7 +29,7 @@ site/
     pages/          one catch-all route and 404
     scripts/        search, language choice and wide-table behaviour
     styles/         tokens and global CSS
-  public/           favicon and static assets
+  public/           logo, favicon, share card and screenshots
   DESIGN.md         visual system
 ```
 
@@ -56,6 +56,10 @@ site/
   into a figure: the alt text becomes the caption, and the width and height are
   read from the PNG so the page does not shift while loading. Write alt text as
   a sentence, because it is displayed.
+- Brand assets live at the root of `public/`: `logo.png` (source),
+  `logo.svg`/`favicon.svg`, `favicon-32x32.png`, `apple-touch-icon.png` and
+  `og-image.png`. Use `${base}logo.svg` in Astro components so the GitHub Pages
+  base path is applied.
 
 ## Deployment
 

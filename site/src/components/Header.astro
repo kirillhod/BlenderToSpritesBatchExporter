@@ -1,5 +1,5 @@
 ---
-import { localizePath, t, type Lang } from '../i18n/ui';
+import { base, localizePath, t, type Lang } from '../i18n/ui';
 
 type Props = {
   lang: Lang;
@@ -15,7 +15,14 @@ const switchTarget = lang === 'en' ? 'ru' : 'en';
 <header class="site-header" data-lang={lang} lang={lang} data-pagefind-ignore>
   <div class="wrap header-inner">
     <a class="brand" href={localizePath('', lang)}>
-      {t(lang, 'site.name')}
+      <img
+        class="brand-logo"
+        src={`${base}logo.svg`}
+        alt=""
+        width="30"
+        height="30"
+      />
+      <span>{t(lang, 'site.name')}</span>
     </a>
 
     <nav class="site-nav" aria-label={t(lang, 'nav.manual')}>

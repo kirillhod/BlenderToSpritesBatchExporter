@@ -28,6 +28,7 @@ const {
 
 const site = Astro.site ?? new URL('https://kirillhod.github.io');
 const canonical = new URL(localizePath(path, 'en'), site).href;
+const ogImage = new URL(`${base}og-image.png`, site).href;
 const fullTitleEn =
   path === ''
     ? `${titleEn} — ${t('en', 'site.title')}`
@@ -56,16 +57,23 @@ const fullTitleRu =
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`${base}favicon-32x32.png`} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitleEn} />
     <meta property="og:description" content={descriptionEn} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t('en', 'site.name')} />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ru_RU" />
     <meta property="og:site_name" content={t('en', 'site.title')} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitleEn} />
     <meta name="twitter:description" content={descriptionEn} />
+    <meta name="twitter:image" content={ogImage} />
     <meta name="theme-color" content="#1d1d1d" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />

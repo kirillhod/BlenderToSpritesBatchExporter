@@ -53,6 +53,14 @@
 - Blue is the metadata accent: small labels, inline code and table headers. The readable lightened Blender blue is `#7fa7dd`.
 - No gradients, glow, glassmorphism or more than two accent hues.
 
+**Logo**
+
+- `site/public/logo.png` is the source artwork: 256 × 256, three stacked rounded squares on `#303030`.
+- `logo.svg` and `favicon.svg` are the vector version: blue `#48a8f5`, grey `#d9d9d9`, orange `#ed8f31`, corner radius 20 on a 256 grid.
+- `favicon-32x32.png` and `apple-touch-icon.png` are generated from `logo.png`; `og-image.png` is the 1200 × 630 share card.
+- The header uses the logo at 30 px and the home page at 72 px. Both apply a border radius so the artwork reads as an app tile.
+- Keep the dark tile behind the squares. Do not place the logo on a light plate or recolour the squares.
+
 ## 3. Typography Rules
 
 **Font Stack**
