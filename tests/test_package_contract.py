@@ -120,7 +120,6 @@ class RegistrationContractTest(unittest.TestCase):
             "last_report",
             "last_log_path",
             "preset_description",
-            "debug_log",
             "output_dir",
             "file_format",
             "color_mode",

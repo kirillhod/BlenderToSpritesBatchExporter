@@ -148,30 +148,6 @@ def split_base(path):
     return head, tail
 
 
-def make_relative_slot(slot_path):
-    s = str(slot_path or "").replace("\\", "/")
-    while s.startswith("//"):
-        s = s[2:]
-    if len(s) >= 2 and s[1] == ":":
-        s = s[2:]
-    s = s.lstrip("/")
-    while s.startswith("./"):
-        s = s[2:]
-    s = s.replace("../", "")
-    return s
-
-
-def slot_path_is_absolute(slot_path):
-    s = str(slot_path or "").replace("\\", "/")
-    if not s:
-        return False
-    return (
-            s.startswith("//")
-            or s.startswith("/")
-            or (len(s) >= 2 and s[1] == ":")
-    )
-
-
 def ensure_dir(blender_path):
     if not blender_path:
         return False

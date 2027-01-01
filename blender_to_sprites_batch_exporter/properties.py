@@ -419,7 +419,6 @@ class BTS_Settings(PropertyGroup):
         description="Description stored with a custom JSON preset",
         default="",
     )
-    debug_log: BoolProperty(name="Debug Log", default=False)
 
     output_dir: StringProperty(
         name="Output Directory",

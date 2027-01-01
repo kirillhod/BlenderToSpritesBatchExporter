@@ -306,20 +306,6 @@ def _plan_format(plans):
     return 'PNG'
 
 
-def plan_node_name_collisions(collection_names):
-    """Return ``(name, other)`` pairs that sanitize to the same component."""
-    owners = {}
-    collisions = []
-    for name in collection_names:
-        safe_name = sanitize_path_component(name)
-        key = os.path.normcase(safe_name)
-        if key in owners:
-            collisions.append((name, owners[key]))
-        else:
-            owners[key] = name
-    return collisions
-
-
 def resolve_node_safe_names(collection_names, policy):
     """Resolve unique sanitized names for node-based output.
 
@@ -448,15 +434,6 @@ def node_socket_stems(node):
         for name in node_socket_names(node)
     ]
     return [stem for stem in stems if stem and stem != "untitled"]
-
-
-def node_socket_stem(node):
-    """Return the sanitized socket identity used in generated file names.
-
-    Blender 5.x stores File Output sockets in ``file_output_items``. The node
-    name and label are deliberately ignored.
-    """
-    return "_".join(node_socket_stems(node))
 
 
 def node_writes_per_socket(node):
@@ -925,17 +902,6 @@ def compositor_trees(scene):
     return [(tree, ())] if tree is not None else []
 
 
-def get_compositor_tree(scene):
-    """Return the first compositor tree and whether it is the legacy one."""
-    if getattr(scene, "compositor_effects", None) is not None:
-        trees = compositor_trees(scene)
-        return (trees[0][0], False) if trees else (None, False)
-    tree = getattr(scene, "compositing_node_group", None)
-    if tree is not None:
-        return tree, False
-    return getattr(scene, "node_tree", None), True
-
-
 def node_is_linked(node):
     """Return True when the node tree comes from a linked library."""
     try:
@@ -1090,48 +1056,6 @@ def snapshot_node(node, key):
         "slot_paths": slot_paths,
         "library": node_is_linked(node),
     }
-
-
-def apply_node_paths(node, settings, collection_name, snap, safe_name=None):
-    """Compatibility wrapper around :func:`plan_node_output_paths`.
-
-    Updates only ``node.directory`` and ``node.file_name``. Socket names are
-    read to build the file name and are never renamed.
-    """
-    mode = str(getattr(settings, "node_naming", "SUBFOLDER") or "SUBFOLDER")
-    override = bool(getattr(settings, "node_override_base", False))
-    if mode == "NONE" and not override:
-        return None, [], False, []
-
-    safe_col = safe_name or sanitize_path_component(collection_name)
-    key = snap.get("key") or ("node", getattr(node, "name", ""))
-    plans = plan_node_output_paths(
-        [collection_name],
-        mode,
-        settings,
-        {key: node},
-        safe_names={collection_name: safe_col},
-    )
-    if not plans:
-        return None, [], False, ["No node output plan could be created."]
-    plan = plans[0]
-    ok = apply_node_output_plan(node, plan)
-
-    scan_dirs = []
-    original_dir = snap.get("base_path", "")
-    fallback = getattr(settings, "output_dir", "") or "//"
-    if original_dir:
-        head, _ = split_base(ensure_slash(original_dir))
-        scan_dirs.append(ensure_slash(head or fallback))
-    head, _ = split_base(plan.base_path)
-    scan_dirs.append(ensure_slash(head or fallback))
-
-    problems = []
-    if not ok:
-        problems.append(
-            f"{plan.node_name}: could not update the File Output node paths."
-        )
-    return plan.directory, unique_dirs(scan_dirs), not ok, problems
 
 
 def restore_node(node, snap):

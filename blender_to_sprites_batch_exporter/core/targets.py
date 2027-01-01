@@ -87,10 +87,6 @@ def pop_target_sync_suppression():
         _SYNC_SUPPRESSED -= 1
 
 
-def target_sync_suppressed():
-    return _SYNC_SUPPRESSED > 0
-
-
 def _timer_api():
     app = getattr(bpy, "app", None)
     return getattr(app, "timers", None)
@@ -214,11 +210,6 @@ def _include_add(settings, name):
         return
     item = settings.always_include_items.add()
     item.name = name
-
-
-def _include_clear(settings):
-    while len(settings.always_include_items):
-        settings.always_include_items.remove(0)
 
 
 def clear_view_axes(owner, keep=None):
@@ -389,19 +380,6 @@ def sync_target_items(context, settings):
             pass
 
 
-def rebuild_target_items(context, settings):
-    """Compatibility wrapper. Refreshing never discards flags or overrides."""
-    sync_target_items(context, settings)
-
-
-def enabled_target_names(settings):
-    return [
-        item.name
-        for item in settings.target_items
-        if getattr(item, "enabled", True) and item.name in bpy.data.collections
-    ]
-
-
 def set_all_targets(settings, enabled, context=None):
     names = None
     if context is not None:
@@ -537,10 +515,6 @@ def remove_always_include(settings, index):
         settings.always_include_items.remove(index)
 
 
-def always_include_names(settings):
-    return [item.name for item in settings.always_include_items]
-
-
 def find_layer_collection(view_layer, name):
     root = view_layer.layer_collection
     stack = [root]
@@ -550,13 +524,6 @@ def find_layer_collection(view_layer, name):
             return layer
         stack.extend(layer.children)
     return None
-
-
-def active_include_name(settings):
-    index = int(getattr(settings, "active_include_index", 0))
-    if 0 <= index < len(settings.always_include_items):
-        return settings.always_include_items[index].name
-    return ""
 
 
 def target_view_count(settings):

@@ -5,6 +5,8 @@ All notable changes to the project. Versions follow semantic versioning.
 ## [Unreleased]
 
 ### Changed
+- Removed the unused `debug_log` setting and the hidden `replace` property on
+  the Refresh Targets operator.
 - The project logo now appears in the README, the documentation site header and
   home page, the favicons and the 1200 × 630 share card.
 - The README is a short overview with installation, quick start, features and a

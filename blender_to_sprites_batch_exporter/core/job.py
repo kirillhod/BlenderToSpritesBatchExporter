@@ -1028,10 +1028,6 @@ def request_cancel():
     return True
 
 
-def active_job():
-    return _ACTIVE_JOB
-
-
 class BatchJob:
     """Execute a preflight plan and restore the scene reliably."""
 
@@ -1512,13 +1508,6 @@ class BatchJob:
                         node_plan.path,
                     )
                 )
-
-    def _render_extensions(self):
-        extensions = {EXT_BY_FORMAT.get(getattr(self.settings, "file_format", ""), "").lower()}
-        for node in self.analysis.all_file_outputs.values():
-            extensions.add(node_output_extension(node).lower())
-        extensions.discard("")
-        return extensions
 
     # --------------------------------------------------------
     def _release_sync_suppression(self):

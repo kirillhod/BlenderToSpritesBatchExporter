@@ -670,7 +670,7 @@ def run_target_list_test():
     settings.min_resolution = 1
     settings.max_resolution = 0
 
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     names = [item.name for item in settings.target_items]
     check("Body" in names and "Weapon" in names, "Target list: %r" % (names,))
 
@@ -801,7 +801,7 @@ def run_override_property_test():
     settings.min_resolution = 16
     settings.max_resolution = 512
 
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     item = next((row for row in settings.target_items if row.name == "Body"), None)
     check(item is not None, "Override test has no Body target")
 
@@ -895,7 +895,7 @@ def run_view_property_test():
         "migrate_settings reset an already migrated multi-view set",
     )
 
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     item = next((row for row in settings.target_items if row.name == "Body"), None)
     check(item is not None, "View test has no Body target")
 
@@ -991,7 +991,7 @@ def run_multi_view_export_test():
     settings.view_right = True
     settings.view_left = True
 
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     analysis, _ = logic.analyze_scene(bpy.context, settings, use_cache=False)
     check(not analysis.errors, "Multi-view analysis: %r" % (analysis.problems,))
 
@@ -1137,7 +1137,7 @@ def run_view_override_export_test():
     ):
         setattr(settings, field, True)
 
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     weapon_item = next(
         item for item in settings.target_items if item.name == "Weapon"
     )
@@ -1230,7 +1230,7 @@ def run_override_export_test():
     settings.min_resolution = 1
     settings.max_resolution = 0
 
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     body_item = next(item for item in settings.target_items if item.name == "Body")
     weapon_item = next(
         item for item in settings.target_items if item.name == "Weapon"
@@ -1322,7 +1322,7 @@ def run_override_ui_test():
     settings = scene.bts_settings
     settings.export_source = "ALL"
     settings.skip_empty = True
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     items = list(settings.target_items)
     body_index = next(i for i, item in enumerate(items) if item.name == "Body")
     weapon_index = next(i for i, item in enumerate(items) if item.name == "Weapon")
@@ -1380,7 +1380,7 @@ def run_list_density_test():
     settings = scene.bts_settings
     settings.export_source = "ALL"
     settings.target_search = ""
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     check(
         ui._target_row_count(bpy.context, settings) == 0,
         "Empty scene target rows: %r"
@@ -1391,7 +1391,7 @@ def run_list_density_test():
     weapon = make_collection("Weapon")
     add_cube(body, "BodyCube")
     add_cube(weapon, "WeaponCube")
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     check(
         ui._target_row_count(bpy.context, settings) == 2,
         "Two-collection target rows: %r"
@@ -1401,7 +1401,7 @@ def run_list_density_test():
 
     for index in range(48):
         make_collection("Filler%02d" % index)
-    logic.rebuild_target_items(bpy.context, settings)
+    logic.sync_target_items(bpy.context, settings)
     check(
         ui._target_row_count(bpy.context, settings) == 50,
         "Fifty-collection target rows: %r"

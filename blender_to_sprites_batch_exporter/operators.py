@@ -243,8 +243,6 @@ class BTS_OT_RefreshTargets(Operator):
     )
     bl_options = {'REGISTER', 'UNDO'}
 
-    replace: BoolProperty(default=True, options={'HIDDEN'})
-
     def execute(self, context):
         settings = context.scene.bts_settings
         sync_target_items(context, settings)

@@ -95,19 +95,6 @@ class PathHelpersTest(unittest.TestCase):
         self.assertEqual(logic.split_base("/"), ("/", ""))
         self.assertEqual(logic.split_base("C:/x"), ("C:", "x"))
 
-    def test_make_relative_slot(self):
-        self.assertEqual(logic.make_relative_slot("//foo/bar"), "foo/bar")
-        self.assertEqual(logic.make_relative_slot("C:\\foo\\bar"), "foo/bar")
-        self.assertEqual(logic.make_relative_slot("../foo"), "foo")
-        self.assertEqual(logic.make_relative_slot("./foo"), "foo")
-
-    def test_slot_path_is_absolute(self):
-        self.assertTrue(logic.slot_path_is_absolute("//foo"))
-        self.assertTrue(logic.slot_path_is_absolute("/foo"))
-        self.assertTrue(logic.slot_path_is_absolute("C:/foo"))
-        self.assertFalse(logic.slot_path_is_absolute("foo/bar"))
-        self.assertFalse(logic.slot_path_is_absolute(""))
-
     def test_unique_dirs(self):
         self.assertEqual(logic.unique_dirs(["a", "a/", "", None]), ["a/"])
         self.assertEqual(logic.unique_dirs(["a\\b", "a/b"]), ["a/b/"])
@@ -592,9 +579,6 @@ class OutputPlanningTest(unittest.TestCase):
             self.assertEqual(len(errors), 1)
 
     def test_node_names(self):
-        collisions = logic.plan_node_name_collisions(["A/B", "A\\B"])
-        self.assertEqual(collisions, [("A\\B", "A/B")])
-
         mapping, errors, skipped = logic.resolve_node_safe_names(
             ["A/B", "A\\B"], "SUFFIX"
         )
@@ -730,12 +714,18 @@ class NodePathTest(unittest.TestCase):
             "slot_paths": ["Sprite"],
             "library": False,
         }
-        target_dir, scan_dirs, needs_prefix, problems = logic.apply_node_paths(
-            node, settings, "A/B", snapshot
+        plans = logic.plan_node_output_paths(
+            ["A/B"],
+            "PREFIX",
+            settings,
+            {("node", "File Output"): node},
+            safe_names={"A/B": "A_B"},
         )
-        self.assertFalse(problems)
-        self.assertFalse(needs_prefix)
-        self.assertEqual(target_dir, "//out/")
+        self.assertEqual(len(plans), 1)
+        plan = plans[0]
+        self.assertEqual(plan.directory, "//out/")
+        self.assertEqual(plan.file_name, "A_B_Sprite")
+        self.assertTrue(logic.apply_node_output_plan(node, plan))
         self.assertEqual(node.directory, "//out/")
         self.assertEqual(node.file_name, "A_B_Sprite")
         self.assertEqual(item.name, "Sprite")
