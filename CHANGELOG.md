@@ -2,7 +2,7 @@
 
 All notable changes to the project. Versions follow semantic versioning.
 
-## [Unreleased]
+## [3.4.1] - 2027-01-01
 
 ### Changed
 - Removed the unused `debug_log` setting and the hidden `replace` property on
@@ -11,6 +11,13 @@ All notable changes to the project. Versions follow semantic versioning.
   home page, the favicons and the 1200 × 630 share card.
 - The README is a short overview with installation, quick start, features and a
   manual index; detailed behaviour lives on the documentation site.
+
+### Fixed
+- Single-layer File Output nodes with the Suffix overwrite policy now keep Blender's
+  socket suffix and the planned file names in sync; conflicts that cannot be
+  renamed are skipped with a clear reason instead of writing a mismatched name.
+- Empty exports no longer restore snapshots or remove an existing Preview camera;
+  they finalize the report and job status cleanly.
 
 ## [3.4.0] - 2026-12-10
 
