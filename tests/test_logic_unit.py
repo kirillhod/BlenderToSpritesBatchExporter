@@ -472,23 +472,27 @@ class OutputPlanningTest(unittest.TestCase):
         self.assertEqual(base, "//out/_CON")
         self.assertEqual(path, "//out/_CON.jpg")
 
-    def test_name_template(self):
+    def test_formatted_name_plan(self):
         with tempfile.TemporaryDirectory() as tmp:
             settings = self.make_output_settings(
                 tmp, name_template="{collection}_sprite"
             )
-            plans = logic.plan_output_paths(["Body"], settings)
+            result = logic.format_task_name(
+                "Body", "TOP", 1, settings.name_template
+            )
+            self.assertEqual(result.errors, ())
+            plans = logic.plan_output_paths([result.text], settings)
             self.assertTrue(plans[0].path.endswith("Body_sprite.png"))
             self.assertFalse(plans[0].skipped)
 
-    def test_formatted_names_skip_the_template(self):
-        with tempfile.TemporaryDirectory() as tmp:
             settings = self.make_output_settings(
                 tmp, name_template="{collection}_{axis}"
             )
-            plans = logic.plan_output_paths(
-                ["Body_front"], settings, formatted=True
+            result = logic.format_task_name(
+                "Body", "FRONT", 2, settings.name_template
             )
+            self.assertEqual(result.text, "Body_front")
+            plans = logic.plan_output_paths([result.text], settings)
             self.assertTrue(plans[0].path.endswith("Body_front.png"))
             self.assertNotIn("{axis}", plans[0].path)
 

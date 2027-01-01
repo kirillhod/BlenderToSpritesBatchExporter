@@ -46,8 +46,8 @@ MAX_OUTPUT_PATH = 255
 
 OVERWRITE_POLICIES = ('ASK', 'ERROR', 'SKIP', 'OVERWRITE', 'SUFFIX')
 
-# Node output layouts. AUTO and FILENAME are internal in 1.4.0 and become
-# user-facing choices in the 2.0.0 interface.
+# Node output layouts. AUTO resolves to PREFIX; FILENAME behaves as
+# Collection Only in the node layout UI.
 NODE_LAYOUTS = ('AUTO', 'FILENAME', 'SUBFOLDER', 'PREFIX', 'NONE')
 
 # Valid color modes and depths for each image format supported by the add-on.

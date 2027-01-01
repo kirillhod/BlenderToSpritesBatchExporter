@@ -1,7 +1,7 @@
 """Property definitions for the add-on.
 
 Keep existing property names and enum identifiers: scenes store these values
-under ``scene.bts_settings``. New 2.0.0 fields have safe defaults and are
+under ``scene.bts_settings``. Fields added later have safe defaults and are
 migrated once per scene.
 """
 
@@ -15,55 +15,56 @@ from bpy.props import (
 )
 from bpy.types import PropertyGroup
 
+from .core.job import clear_analysis_cache
+from .core.preview import mark_preview_dirty
 from .core.targets import (
+    active_target_update_suppressed,
     apply_override_toggle,
     apply_view_migration,
+    find_layer_collection,
     legacy_axis_update_suppressed,
+    request_target_sync,
     sync_legacy_camera_axis,
 )
 
 
 def _invalidate_analysis(_self, context):
+    scene = getattr(context, "scene", None)
+    if scene is None:
+        return
     try:
-        from .logic import clear_analysis_cache
-        clear_analysis_cache(context.scene)
+        clear_analysis_cache(scene)
     except Exception:
         pass
     try:
-        from .core.preview import mark_preview_dirty
-        mark_preview_dirty(context.scene)
+        mark_preview_dirty(scene)
     except Exception:
         pass
 
 
 def _active_target_changed(_self, context):
     """Mirror the active target row in the Outliner, unless sync set it."""
-    try:
-        from .logic import active_target_update_suppressed, find_layer_collection
-        if active_target_update_suppressed():
-            return
-        index = int(getattr(_self, "active_target_index", 0))
-        if not 0 <= index < len(_self.target_items):
-            return
-        name = _self.target_items[index].name
-        view_layer = getattr(context, "view_layer", None)
-        if view_layer is None:
-            return
-        layer = find_layer_collection(view_layer, name)
-        if layer is not None and view_layer.active_layer_collection != layer:
+    if active_target_update_suppressed():
+        return
+    index = int(getattr(_self, "active_target_index", 0))
+    if not 0 <= index < len(_self.target_items):
+        return
+    name = _self.target_items[index].name
+    view_layer = getattr(context, "view_layer", None)
+    if view_layer is None:
+        return
+    layer = find_layer_collection(view_layer, name)
+    if layer is not None and view_layer.active_layer_collection != layer:
+        try:
             view_layer.active_layer_collection = layer
-    except Exception:
-        pass
+        except Exception:
+            pass
 
 
 def _export_source_changed(_self, context):
     """Clear preflight and rebuild the visible target list for the new mode."""
     _invalidate_analysis(_self, context)
-    try:
-        from .logic import request_target_sync
-        request_target_sync(context)
-    except Exception:
-        pass
+    request_target_sync(context)
 
 
 def _target_settings(item):

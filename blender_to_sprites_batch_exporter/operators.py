@@ -54,22 +54,14 @@ class BTS_OT_BatchExport(Operator):
     _timer = None
 
     def invoke(self, context, event):
+        if context.window is None or is_background():
+            return self.execute(context)
         settings = context.scene.bts_settings
-        analysis, _ = analyze_scene(
-            context,
-            settings,
-            use_cache=False,
-            allow_existing=bool(self.overwrite_confirmed),
-        )
-        if analysis.errors:
-            self._report_analysis(analysis)
+        analysis = self._analyze_export(context, settings)
+        if analysis is None:
             return {'CANCELLED'}
 
         if analysis.conflicts and not self.overwrite_confirmed:
-            if is_background():
-                for plan in analysis.conflicts:
-                    self.report({'ERROR'}, f"File already exists: {plan.path}")
-                return {'CANCELLED'}
             lines = [
                 f"{plan.collection}: {plan.path}" for plan in analysis.conflicts[:8]
             ]
@@ -79,9 +71,19 @@ class BTS_OT_BatchExport(Operator):
             self.overwrite_confirmed = True
             return context.window_manager.invoke_confirm(self, event)
 
-        if context.window is None or is_background():
-            return self.execute(context)
         return self._start_modal(context, analysis)
+
+    def _analyze_export(self, context, settings):
+        analysis, _ = analyze_scene(
+            context,
+            settings,
+            use_cache=False,
+            allow_existing=bool(self.overwrite_confirmed),
+        )
+        if analysis.errors:
+            self._report_analysis(analysis)
+            return None
+        return analysis
 
     def _start_modal(self, context, analysis):
         exit_preview(context=context)
@@ -133,21 +135,19 @@ class BTS_OT_BatchExport(Operator):
 
     def execute(self, context):
         settings = context.scene.bts_settings
-        analysis, _ = analyze_scene(
-            context,
-            settings,
-            use_cache=False,
-            allow_existing=bool(self.overwrite_confirmed),
-        )
-        if analysis.errors:
-            self._report_analysis(analysis)
+        analysis = self._analyze_export(context, settings)
+        if analysis is None:
             return {'CANCELLED'}
         if analysis.conflicts and not self.overwrite_confirmed:
-            self.report(
-                {'ERROR'},
-                "Existing output files require confirmation. Use the button in "
-                "the 3D View or change the overwrite policy.",
-            )
+            if is_background():
+                for plan in analysis.conflicts:
+                    self.report({'ERROR'}, f"File already exists: {plan.path}")
+            else:
+                self.report(
+                    {'ERROR'},
+                    "Existing output files require confirmation. Use the button "
+                    "in the 3D View or change the overwrite policy.",
+                )
             return {'CANCELLED'}
 
         if context.window is not None and not is_background():

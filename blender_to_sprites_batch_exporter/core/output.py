@@ -77,18 +77,14 @@ def sanitize_path_component(name):
     return result or "untitled"
 
 
-def build_output_path(output_dir, collection_name, file_format, template=None):
-    """Build ``(base_path, path)`` for one collection.
+def build_output_path(output_dir, collection_name, file_format):
+    """Build ``(base_path, path)`` for one resolved file stem.
 
+    ``collection_name`` is already a resolved stem from ``format_task_name``.
     ``base_path`` has no extension and is passed to Blender's ``filepath``;
     ``path`` includes the extension and is used for existence checks.
-    ``template`` is reserved for the naming templates of a later stage.
     """
-    if template:
-        component = template.replace("{collection}", str(collection_name))
-        component = sanitize_path_component(component)
-    else:
-        component = sanitize_path_component(collection_name)
+    component = sanitize_path_component(collection_name)
     extension = format_extension(file_format)
     base_path = safe_join(output_dir, component)
 
@@ -127,29 +123,21 @@ def unique_output_path(base_path, extension, taken=None):
         index += 1
 
 
-def plan_output_paths(collection_names, settings, taken=None, formatted=False):
-    """Plan output paths for all collections and detect collisions.
+def plan_output_paths(collection_names, settings, taken=None):
+    """Plan output paths for all resolved stems and detect collisions.
 
     The returned list follows ``collection_names`` order. Collisions are
     reported on the plan of the later collection through ``collision_with``.
-    ``formatted`` means the names are already resolved stems and the template
-    must not be applied again.
+    Names must already be formatted by ``format_task_name``.
     """
     plans = []
     owners = {}
     taken = set(taken or ())
     extension = format_extension(settings.file_format)
 
-    template = None
-    if not formatted:
-        template = str(
-            getattr(settings, "name_template", "{collection}") or "{collection}"
-        )
-        if template.strip() == "{collection}":
-            template = None
     for name in collection_names:
         base_path, path = build_output_path(
-            settings.output_dir, name, settings.file_format, template=template
+            settings.output_dir, name, settings.file_format
         )
         abs_path = bpy.path.abspath(path)
         plan = OutputPlan(

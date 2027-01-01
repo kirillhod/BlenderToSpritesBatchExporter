@@ -833,7 +833,7 @@ def _run_preflight(context, settings, allow_existing=False):
     main_plan_by_name = {}
     conflicts = []
     if not node_only:
-        main_plans = plan_output_paths(task_names, settings, formatted=True)
+        main_plans = plan_output_paths(task_names, settings)
         for plan in main_plans:
             if plan.collision_with:
                 problems.add(
