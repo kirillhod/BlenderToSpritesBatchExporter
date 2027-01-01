@@ -352,6 +352,32 @@ def run_compositor_test():
         "Empty socket must use only the collection name: %r" % (empty_files,),
     )
     active.file_output_items[0].name = "Sprite"
+
+    # Suffix policy must keep node.file_name and the written path consistent.
+    active.format.media_type = "IMAGE"
+    active.format.file_format = "PNG"
+    suffix_dir = os.path.join(out_dir, "suffix")
+    os.makedirs(suffix_dir, exist_ok=True)
+    settings.output_dir = suffix_dir
+    settings.node_naming = "PREFIX"
+    settings.overwrite_policy = "SUFFIX"
+    with open(os.path.join(suffix_dir, "Body_Sprite.png"), "wb") as handle:
+        handle.write(b"x")
+    result = bpy.ops.bts.batch_export()
+    check(result == {"FINISHED"}, "Suffix export did not finish: %r" % (result,))
+    suffix_files = sorted(
+        name for name in os.listdir(suffix_dir) if name.lower().endswith(".png")
+    )
+    check(
+        suffix_files == ["Body_2_Sprite.png", "Body_Sprite.png"],
+        "Single-layer suffix file name mismatch: %r" % (suffix_files,),
+    )
+    check(
+        settings.last_report and "Body_2_Sprite.png" in settings.last_report,
+        "Suffix report does not match the written file",
+    )
+    settings.overwrite_policy = "OVERWRITE"
+
     active.format.media_type = "MULTI_LAYER_IMAGE"
     active.format.file_format = "OPEN_EXR_MULTILAYER"
     settings.output_dir = prefix_dir

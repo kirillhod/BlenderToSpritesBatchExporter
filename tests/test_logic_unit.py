@@ -1102,6 +1102,102 @@ class NodeOutputPlanTest(unittest.TestCase):
                 os.path.normpath(os.path.join(tmp, "Body", "Normal.png")),
             )
 
+    def test_single_layer_suffix_keeps_node_file_name_consistent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            node = FakeOutputNode("Color Node", "Color", "//old", items=("Sprite",))
+            node.format = FakeOutputFormat("PNG", media_type="IMAGE")
+            settings = self.make_node_settings(tmp, node_naming="PREFIX")
+            existing = os.path.join(tmp, "Body_Sprite.png")
+            with open(existing, "wb") as handle:
+                handle.write(b"x")
+            plans = logic.plan_node_output_paths(
+                ["Body"], "PREFIX", settings, {node._key: node}
+            )
+            plans, errors, conflicts, _notes, skipped = (
+                logic.apply_node_overwrite_policy(plans, "SUFFIX")
+            )
+            self.assertFalse(errors)
+            self.assertFalse(conflicts)
+            self.assertFalse(skipped)
+            plan = plans[0]
+            self.assertFalse(plan.exists)
+            self.assertEqual(plan.file_name, "Body_2_")
+            self.assertEqual(os.path.basename(plan.path), "Body_2_Sprite.png")
+            self.assertTrue(logic.apply_node_output_plan(node, plan))
+            self.assertEqual(node.file_name, "Body_2_")
+            actual_name = (
+                node.file_name + node.file_output_items[0].name + ".png"
+            )
+            self.assertEqual(actual_name, os.path.basename(plan.path))
+
+    def test_single_layer_suffix_renames_every_socket_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            node = FakeOutputNode(
+                "File Output", "Color", "//old", items=("Beauty", "Mask")
+            )
+            node.format = FakeOutputFormat("PNG", media_type="IMAGE")
+            settings = self.make_node_settings(tmp, node_naming="PREFIX")
+            for name in ("Body_Beauty.png", "Body_2_Mask.png"):
+                with open(os.path.join(tmp, name), "wb") as handle:
+                    handle.write(b"x")
+            plans = logic.plan_node_output_paths(
+                ["Body"], "PREFIX", settings, {node._key: node}
+            )
+            plans, _errors, _conflicts, _notes, _skipped = (
+                logic.apply_node_overwrite_policy(plans, "SUFFIX")
+            )
+            self.assertEqual(
+                sorted(os.path.basename(plan.path) for plan in plans),
+                ["Body_3_Beauty.png", "Body_3_Mask.png"],
+            )
+            self.assertTrue(all(plan.file_name == "Body_3_" for plan in plans))
+
+    def test_single_layer_suffix_uses_subfolder_when_prefix_is_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            node = FakeOutputNode("File Output", "Color", "//old", items=("Sprite",))
+            node.format = FakeOutputFormat("PNG", media_type="IMAGE")
+            settings = self.make_node_settings(tmp, node_naming="SUBFOLDER")
+            folder = os.path.join(tmp, "Body")
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, "Sprite.png"), "wb") as handle:
+                handle.write(b"x")
+            plans = logic.plan_node_output_paths(
+                ["Body"], "SUBFOLDER", settings, {node._key: node}
+            )
+            self.assertEqual(plans[0].file_name, "")
+            plans, _errors, _conflicts, _notes, _skipped = (
+                logic.apply_node_overwrite_policy(plans, "SUFFIX")
+            )
+            plan = plans[0]
+            self.assertFalse(plan.skipped)
+            self.assertEqual(
+                os.path.basename(plan.directory.rstrip("/\\")), "Body_2"
+            )
+            self.assertEqual(os.path.basename(plan.path), "Sprite.png")
+            self.assertTrue(
+                plan.path.replace("\\", "/").endswith("Body_2/Sprite.png")
+            )
+
+    def test_single_layer_suffix_skips_unrenameable_empty_prefix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            node = FakeOutputNode("File Output", "Color", "//old", items=("Body",))
+            node.format = FakeOutputFormat("PNG", media_type="IMAGE")
+            settings = self.make_node_settings(tmp, node_naming="PREFIX")
+            with open(os.path.join(tmp, "Body.png"), "wb") as handle:
+                handle.write(b"x")
+            plans = logic.plan_node_output_paths(
+                ["Body"], "PREFIX", settings, {node._key: node}
+            )
+            self.assertEqual(plans[0].file_name, "")
+            plans, errors, _conflicts, _notes, skipped = (
+                logic.apply_node_overwrite_policy(plans, "SUFFIX")
+            )
+            self.assertFalse(errors)
+            self.assertEqual(skipped, {"Body"})
+            self.assertTrue(plans[0].skipped)
+            self.assertEqual(plans[0].file_name, "")
+            self.assertEqual(os.path.basename(plans[0].path), "Body.png")
+
     def test_layout_resolution(self):
         self.assertEqual(logic.resolve_node_layout("AUTO", [object()]), "PREFIX")
         self.assertEqual(logic.resolve_node_layout("AUTO", [object(), object()]), "PREFIX")
@@ -1614,6 +1710,36 @@ class JobReportTest(unittest.TestCase):
         )
         text = logic.format_job_report(result, analysis)
         self.assertNotIn("Overrides:", text)
+
+
+class ZeroTaskJobTest(unittest.TestCase):
+    def test_finish_does_not_touch_camera_when_no_tasks(self):
+        from unittest import mock
+
+        from blender_to_sprites_batch_exporter.core import job as job_module
+
+        camera = object()
+        scene = SimpleNamespace(camera=camera)
+        context = SimpleNamespace(scene=scene, view_layer=SimpleNamespace())
+        settings = SimpleNamespace(last_report="old", auto_cleanup_camera=True)
+        analysis = SimpleNamespace(
+            tasks=[],
+            problems=[],
+            resolved_layout="",
+            using_nodes=False,
+            node_only=False,
+            targets=[],
+            node_snapshots=[],
+        )
+        job = job_module.BatchJob(context, settings, analysis)
+        with mock.patch.object(job_module, "remove_camera") as remove:
+            self.assertFalse(job.start())
+            result = job.finish()
+        remove.assert_not_called()
+        self.assertIs(scene.camera, camera)
+        self.assertIn("Status: FINISHED", settings.last_report)
+        self.assertFalse(result.problems)
+        self.assertFalse(logic.request_cancel())
 
 
 class TargetStatusTest(unittest.TestCase):

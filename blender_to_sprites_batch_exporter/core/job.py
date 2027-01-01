@@ -1136,7 +1136,6 @@ class BatchJob:
             push_target_sync_suppression()
             self._sync_suppressed = True
         self._start_time = time.time()
-        self._started = True
         _set_job_status(
             running=True,
             text="Preparing export...",
@@ -1175,6 +1174,7 @@ class BatchJob:
         self._render_snapshot = snapshot_render_state(self.scene)
         self._orig_camera = self.scene.camera
         self._orig_camera_owned = is_owned_camera(self.scene.camera)
+        self._started = True
 
         self._keep_collections = parse_keep_collections(self.settings)
         if (
@@ -1544,6 +1544,10 @@ class BatchJob:
 
         if not self._started:
             self._release_sync_suppression()
+            if self._start_time > 0.0:
+                if _ACTIVE_JOB is self:
+                    _ACTIVE_JOB = None
+                self._finalize_result()
             return self.result
 
         restore_failures = []
@@ -1652,8 +1656,14 @@ class BatchJob:
         finally:
             _ACTIVE_JOB = None
 
+        self._finalize_result()
+        self._release_sync_suppression()
+        return self.result
+
+    def _finalize_result(self):
         self.result.problems = self._problems.items()
-        self.result.duration = time.time() - self._start_time
+        if self._start_time > 0.0:
+            self.result.duration = time.time() - self._start_time
         report_text = format_job_report(self.result, self.analysis)
         if hasattr(self.settings, "last_report"):
             self.settings.last_report = report_text
@@ -1670,8 +1680,6 @@ class BatchJob:
             skipped=self.result.skipped,
             failed=self.result.failed,
         )
-        self._release_sync_suppression()
-        return self.result
 
     def run(self):
         """Synchronous execution used by background mode and scripts."""

@@ -50,6 +50,7 @@ class NodeOutputPlan:
     slot_paths: list = field(default_factory=list)
     slot_key: str = "name"
     library: bool = False
+    per_socket: bool = False
     exists: bool = False
     skip_reason: str = ""
     collision_with: str = ""
@@ -616,6 +617,7 @@ def plan_node_output_paths(collection_names, layout, settings, nodes, safe_names
                     ),
                     slot_key="name",
                     library=node_is_linked(node),
+                    per_socket=per_socket,
                     exists=exists,
                     notes=list(notes),
                 )
@@ -661,6 +663,90 @@ def _unique_plan_path(plan, extension, taken):
     return base_path, path, abs_path
 
 
+def _node_suffix_parts(plan):
+    """Return ``(resolved_prefix, socket_part)`` for a per-socket plan."""
+    socket_part = plan.socket_name if plan.per_socket else ""
+    stem = os.path.basename(plan.base_path)
+    if socket_part and stem.endswith(socket_part):
+        return stem[: -len(socket_part)], socket_part
+    return stem, ""
+
+
+def _node_suffix_candidates(group, index):
+    """Return renamed plans for one per-socket node group, or None.
+
+    Blender appends the socket name to ``node.file_name`` for single-layer
+    image nodes, so the suffix belongs to the shared node prefix. With an
+    empty prefix and the Subfolder layout the suffix goes on the directory.
+    """
+    first = group[0]
+    prefix_stem, socket_part = _node_suffix_parts(first)
+    for plan in group[1:]:
+        plan_prefix, _socket = _node_suffix_parts(plan)
+        if (
+            plan_prefix != prefix_stem
+            or plan.file_name != first.file_name
+            or plan.directory != first.directory
+            or plan.layout != first.layout
+        ):
+            return None
+    candidates = []
+    if prefix_stem:
+        if prefix_stem.endswith("_"):
+            appended = f"{index}_"
+        elif socket_part:
+            appended = f"_{index}_"
+        else:
+            appended = f"_{index}"
+        new_prefix = prefix_stem + appended
+        new_file_name = str(first.file_name or "") + appended
+        for plan in group:
+            _prefix, socket = _node_suffix_parts(plan)
+            base_path = safe_join(plan.directory, new_prefix + socket)
+            path = base_path + plan.extension
+            try:
+                abs_path = bpy.path.abspath(path)
+            except Exception:
+                abs_path = path
+            candidates.append(
+                (
+                    plan,
+                    {
+                        "directory": plan.directory,
+                        "file_name": new_file_name,
+                        "base_path": base_path,
+                        "path": path,
+                        "abs_path": abs_path,
+                    },
+                )
+            )
+        return candidates
+    if first.layout != "SUBFOLDER":
+        return None
+    directory = ensure_slash(str(first.directory).rstrip("/\\") + f"_{index}")
+    for plan in group:
+        stem = os.path.basename(plan.base_path)
+        base_path = safe_join(directory, stem)
+        path = base_path + plan.extension
+        try:
+            abs_path = bpy.path.abspath(path)
+        except Exception:
+            abs_path = path
+        candidates.append(
+            (
+                plan,
+                {
+                    "directory": directory,
+                    "file_name": first.file_name,
+                    "base_path": base_path,
+                    "path": path,
+                    "abs_path": abs_path,
+                },
+            )
+        )
+    return candidates
+
+
 def apply_node_overwrite_policy(plans, policy, headless=False, allow_existing=False):
     """Apply an overwrite policy to node output plans.
 
@@ -682,7 +768,91 @@ def apply_node_overwrite_policy(plans, policy, headless=False, allow_existing=Fa
             "using 'Error'."
         )
 
+    def skip_plan(plan, reason):
+        plan.skip_reason = reason
+        skipped.add(plan.collection)
+        if policy in ("ERROR", "ASK"):
+            errors.append(
+                f"'{plan.collection}' node '{plan.node_name}': {reason}"
+            )
+
+    processed_suffix_groups = set()
     for plan in plans:
+        if plan.per_socket and policy == "SUFFIX":
+            group_key = (plan.collection, plan.node_key)
+            if group_key in processed_suffix_groups:
+                continue
+            processed_suffix_groups.add(group_key)
+            group = [
+                item
+                for item in plans
+                if item.per_socket
+                and (item.collection, item.node_key) == group_key
+            ]
+            original_keys = [os.path.normcase(item.abs_path) for item in group]
+            if len(set(original_keys)) != len(original_keys):
+                for item in group:
+                    skip_plan(item, "multiple sockets write the same output file")
+                continue
+            conflict = any(
+                item.collision_with
+                or item.exists
+                or os.path.normcase(item.abs_path) in taken
+                for item in group
+            )
+            if not conflict:
+                for item in group:
+                    taken.add(os.path.normcase(item.abs_path))
+                continue
+            renamed = False
+            for index in range(2, 10002):
+                candidates = _node_suffix_candidates(group, index)
+                if candidates is None:
+                    break
+                keys = []
+                available = True
+                for _item, values in candidates:
+                    key = os.path.normcase(values["abs_path"])
+                    if (
+                        key in taken
+                        or key in keys
+                        or (values["abs_path"] and os.path.exists(values["abs_path"]))
+                    ):
+                        available = False
+                        break
+                    keys.append(key)
+                if not available:
+                    continue
+                for (item, values), key in zip(candidates, keys):
+                    item.directory = values["directory"]
+                    item.file_name = values["file_name"]
+                    item.base_path = values["base_path"]
+                    item.path = values["path"]
+                    item.abs_path = values["abs_path"]
+                    item.exists = False
+                    if item.collision_with:
+                        reason = (
+                            f"Renamed to avoid a collision with "
+                            f"'{item.collision_with}'."
+                        )
+                    else:
+                        reason = "Renamed because the file already exists."
+                    item.notes.append(reason)
+                    taken.add(key)
+                renamed = True
+                break
+            if not renamed:
+                if _node_suffix_candidates(group, 2) is None:
+                    reason = (
+                        "cannot add a suffix because Blender appends socket "
+                        "names to the node file name"
+                    )
+                else:
+                    reason = "could not find a free suffixed output path"
+                for item in group:
+                    skip_plan(item, reason)
+            continue
+
         reason = ""
         target_base = plan.base_path
         target_path = plan.path
@@ -729,12 +899,7 @@ def apply_node_overwrite_policy(plans, policy, headless=False, allow_existing=Fa
         plan.exists = target_exists
 
         if reason:
-            plan.skip_reason = reason
-            skipped.add(plan.collection)
-            if policy in ("ERROR", "ASK"):
-                errors.append(
-                    f"'{plan.collection}' node '{plan.node_name}': {reason}"
-                )
+            skip_plan(plan, reason)
         else:
             taken.add(key)
 
