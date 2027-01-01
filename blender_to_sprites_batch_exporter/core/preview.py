@@ -18,6 +18,7 @@ from .overrides import resolve_target_settings, view_axes_for
 from .scene import (
     collections_with_lights,
     get_collection_bounds,
+    isolated_layer_paths,
     iter_layer_collections,
     objects_in_collection,
     resolve_lc,
@@ -190,29 +191,9 @@ def _restore_visibility(view_layer, layers, objects, objects_viewport):
 
 
 def _isolate(view_layer, target_collection, keep_collections):
-    target_id = target_collection.as_pointer()
-    keep_ids = {
-        collection.as_pointer()
-        for collection in keep_collections
-        if collection is not None
-    }
-    entries = list(iter_layer_collections(view_layer.layer_collection))
-    include = set()
-    found = False
-    for path, layer_collection in entries:
-        collection = layer_collection.collection
-        if collection is None:
-            continue
-        key = collection.as_pointer()
-        if key != target_id and key not in keep_ids:
-            continue
-        if key == target_id:
-            found = True
-        for index in range(len(path) + 1):
-            include.add(path[:index])
-        for other_path, _ in entries:
-            if len(other_path) > len(path) and other_path[:len(path)] == path:
-                include.add(other_path)
+    entries, include, found = isolated_layer_paths(
+        view_layer, target_collection, keep_collections
+    )
     if not found:
         return False
 

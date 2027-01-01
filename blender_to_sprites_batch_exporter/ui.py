@@ -87,16 +87,35 @@ def _target_animation_text(status, compact=False):
     return value
 
 
+def _target_filter_state(context, settings):
+    """Return ``(source_names, search)`` shared by target list helpers."""
+    source_names = None
+    if context is not None:
+        try:
+            source_names = {
+                collection.name
+                for collection in gather_source_collections(context, settings)
+            }
+        except Exception:  # noqa: BLE001
+            source_names = None
+    search = str(getattr(settings, "target_search", "") or "").strip().casefold()
+    return source_names, search
+
+
+def _visible_target_items(context, settings, include_search=True):
+    """Target items visible in the current export mode and search."""
+    source_names, search = _target_filter_state(context, settings)
+    items = list(settings.target_items)
+    if source_names is not None:
+        items = [item for item in items if item.name in source_names]
+    if include_search and search:
+        items = [item for item in items if search in item.name.casefold()]
+    return items
+
+
 def _target_counts(context, settings):
     """Enabled and visible target counts for the current export mode."""
-    try:
-        names = {
-            collection.name
-            for collection in gather_source_collections(context, settings)
-        }
-        items = [item for item in settings.target_items if item.name in names]
-    except Exception:  # noqa: BLE001
-        items = list(settings.target_items)
+    items = _visible_target_items(context, settings, include_search=False)
     return sum(1 for item in items if item.enabled), len(items)
 
 
@@ -107,18 +126,7 @@ def _list_rows(count, minimum, maximum):
 
 def _target_row_count(context, settings):
     """Rows visible after the export-mode and search filters."""
-    try:
-        names = {
-            collection.name
-            for collection in gather_source_collections(context, settings)
-        }
-        items = [item for item in settings.target_items if item.name in names]
-    except Exception:  # noqa: BLE001
-        items = list(settings.target_items)
-    search = str(getattr(settings, "target_search", "") or "").strip().casefold()
-    if search:
-        items = [item for item in items if search in item.name.casefold()]
-    return len(items)
+    return len(_visible_target_items(context, settings))
 
 
 def _active_target_item(context, settings):
@@ -129,13 +137,9 @@ def _active_target_item(context, settings):
         if not 0 <= index < len(items):
             return None
         item = items[index]
-        names = {
-            collection.name
-            for collection in gather_source_collections(context, settings)
-        }
-        if item.name not in names:
+        source_names, search = _target_filter_state(context, settings)
+        if source_names is not None and item.name not in source_names:
             return None
-        search = str(getattr(settings, "target_search", "") or "").strip().casefold()
         if search and search not in item.name.casefold():
             return None
         return item
@@ -238,16 +242,7 @@ class BTS_UL_Targets(UIList):
 
     def filter_items(self, context, data, propname):
         items = getattr(data, propname)
-        search = str(data.target_search or "").strip().casefold()
-        source_names = None
-        if context is not None:
-            try:
-                source_names = {
-                    collection.name
-                    for collection in gather_source_collections(context, data)
-                }
-            except Exception:  # noqa: BLE001
-                source_names = None
+        source_names, search = _target_filter_state(context, data)
         flags = []
         for item in items:
             visible = source_names is None or item.name in source_names

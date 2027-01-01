@@ -170,6 +170,111 @@ def plan_output_paths(collection_names, settings, taken=None, formatted=False):
     return plans
 
 
+def _normalize_overwrite_policy(policy, headless):
+    policy = (policy or "ASK").upper()
+    if policy not in OVERWRITE_POLICIES:
+        policy = "ASK"
+    notes = []
+    if headless and policy == "ASK":
+        policy = "ERROR"
+        notes.append(
+            "Overwrite policy 'Ask' is not available in background mode; "
+            "using 'Error'."
+        )
+    return policy, notes
+
+
+def _store_output_plan(plan, base_path, path, abs_path, exists):
+    plan.base_path = base_path
+    plan.path = path
+    plan.abs_path = abs_path
+    plan.exists = exists
+
+
+def _apply_overwrite_loop(plans, policy, headless, allow_existing, *,
+                          extension_for, apply_plan, error_label,
+                          per_socket_suffix=None):
+    """Run one overwrite policy over plans and return the shared outcomes."""
+    policy, notes = _normalize_overwrite_policy(policy, headless)
+    errors = []
+    conflicts = []
+    skipped = set()
+    taken = set()
+
+    def skip_plan(plan, reason):
+        plan.skip_reason = reason
+        skipped.add(plan.collection)
+        if policy in ("ERROR", "ASK"):
+            errors.append(f"{error_label(plan)}: {reason}")
+
+    processed_suffix_groups = set()
+    for plan in plans:
+        if (
+            per_socket_suffix is not None
+            and plan.per_socket
+            and policy == "SUFFIX"
+        ):
+            group_key = (plan.collection, plan.node_key)
+            if group_key in processed_suffix_groups:
+                continue
+            processed_suffix_groups.add(group_key)
+            group = [
+                item
+                for item in plans
+                if item.per_socket
+                and (item.collection, item.node_key) == group_key
+            ]
+            per_socket_suffix(group, taken, skip_plan)
+            continue
+
+        reason = ""
+        target_base = plan.base_path
+        target_path = plan.path
+        target_abs = plan.abs_path
+        target_exists = plan.exists
+
+        if plan.collision_with:
+            if policy == "SUFFIX":
+                target_base, target_path, target_abs = unique_output_path(
+                    plan.base_path, extension_for(plan), taken
+                )
+                target_exists = False
+                plan.notes.append(
+                    f"Renamed to avoid a collision with '{plan.collision_with}'."
+                )
+            elif policy == "SKIP":
+                reason = f"name collision with '{plan.collision_with}'"
+            else:
+                reason = f"output path collides with '{plan.collision_with}'"
+
+        if not reason and target_exists:
+            if policy == "ERROR":
+                reason = "file already exists"
+            elif policy == "SKIP":
+                reason = "file already exists"
+            elif policy == "SUFFIX":
+                target_base, target_path, target_abs = unique_output_path(
+                    target_base, extension_for(plan), taken
+                )
+                target_exists = False
+                plan.notes.append("Renamed because the file already exists.")
+            elif policy == "ASK" and not allow_existing:
+                conflicts.append(plan)
+
+        key = os.path.normcase(target_abs)
+        if not reason and key in taken:
+            reason = "output path is used twice in this export"
+
+        apply_plan(plan, target_base, target_path, target_abs, target_exists)
+
+        if reason:
+            skip_plan(plan, reason)
+        else:
+            taken.add(key)
+
+    return policy, errors, conflicts, notes, skipped
+
+
 def apply_overwrite_policy(plans, policy, headless=False, file_format=None,
                            allow_existing=False):
     """Apply an overwrite policy to planned paths.
@@ -179,74 +284,16 @@ def apply_overwrite_policy(plans, policy, headless=False, file_format=None,
     already exist and require user confirmation for the ``ASK`` policy.
     ``allow_existing`` suppresses Ask conflicts after the user confirmed them.
     """
-    policy = (policy or 'ASK').upper()
-    if policy not in OVERWRITE_POLICIES:
-        policy = 'ASK'
-    errors = []
-    conflicts = []
-    notes = []
-
-    if headless and policy == 'ASK':
-        policy = 'ERROR'
-        notes.append(
-            "Overwrite policy 'Ask' is not available in background mode; "
-            "using 'Error'."
-        )
-
     extension = format_extension(file_format or _plan_format(plans))
-    taken = set()
-
-    for plan in plans:
-        reason = ""
-        target_base = plan.base_path
-        target_path = plan.path
-        target_abs = plan.abs_path
-        target_exists = plan.exists
-
-        if plan.collision_with:
-            if policy == 'SUFFIX':
-                target_base, target_path, target_abs = unique_output_path(
-                    plan.base_path, extension, taken
-                )
-                target_exists = False
-                plan.notes.append(
-                    f"Renamed to avoid a collision with '{plan.collision_with}'."
-                )
-            elif policy == 'SKIP':
-                reason = f"name collision with '{plan.collision_with}'"
-            else:
-                reason = f"output path collides with '{plan.collision_with}'"
-
-        if not reason and target_exists:
-            if policy == 'ERROR':
-                reason = "file already exists"
-            elif policy == 'SKIP':
-                reason = "file already exists"
-            elif policy == 'SUFFIX':
-                target_base, target_path, target_abs = unique_output_path(
-                    target_base, extension, taken
-                )
-                target_exists = False
-                plan.notes.append("Renamed because the file already exists.")
-            elif policy == 'ASK' and not allow_existing:
-                conflicts.append(plan)
-
-        key = os.path.normcase(target_abs)
-        if not reason and key in taken:
-            reason = "output path is used twice in this export"
-
-        plan.base_path = target_base
-        plan.path = target_path
-        plan.abs_path = target_abs
-        plan.exists = target_exists
-
-        if reason:
-            plan.skip_reason = reason
-            if policy in ('ERROR', 'ASK'):
-                errors.append(f"'{plan.collection}': {reason}")
-        else:
-            taken.add(key)
-
+    _policy, errors, conflicts, notes, _skipped = _apply_overwrite_loop(
+        plans,
+        policy,
+        headless,
+        allow_existing,
+        extension_for=lambda _plan: extension,
+        apply_plan=_store_output_plan,
+        error_label=lambda plan: f"'{plan.collection}'",
+    )
     return plans, errors, conflicts, notes
 
 
@@ -656,13 +703,6 @@ def apply_node_output_plan(node, plan):
         return False
 
 
-def _unique_plan_path(plan, extension, taken):
-    base_path, path, abs_path = unique_output_path(
-        plan.base_path, extension, taken
-    )
-    return base_path, path, abs_path
-
-
 def _node_suffix_parts(plan):
     """Return ``(resolved_prefix, socket_part)`` for a per-socket plan."""
     socket_part = plan.socket_name if plan.per_socket else ""
@@ -747,162 +787,92 @@ def _node_suffix_candidates(group, index):
     return candidates
 
 
+def _store_node_plan(plan, base_path, path, abs_path, exists):
+    if base_path != plan.base_path:
+        plan.file_name = os.path.basename(base_path)
+    plan.base_path = base_path
+    plan.path = path
+    plan.abs_path = abs_path
+    plan.exists = exists
+
+
+def _suffix_per_socket_group(group, taken, skip_plan):
+    original_keys = [os.path.normcase(item.abs_path) for item in group]
+    if len(set(original_keys)) != len(original_keys):
+        for item in group:
+            skip_plan(item, "multiple sockets write the same output file")
+        return
+    conflict = any(
+        item.collision_with
+        or item.exists
+        or os.path.normcase(item.abs_path) in taken
+        for item in group
+    )
+    if not conflict:
+        for item in group:
+            taken.add(os.path.normcase(item.abs_path))
+        return
+    for index in range(2, 10002):
+        candidates = _node_suffix_candidates(group, index)
+        if candidates is None:
+            break
+        keys = []
+        available = True
+        for _item, values in candidates:
+            key = os.path.normcase(values["abs_path"])
+            if (
+                key in taken
+                or key in keys
+                or (values["abs_path"] and os.path.exists(values["abs_path"]))
+            ):
+                available = False
+                break
+            keys.append(key)
+        if not available:
+            continue
+        for (item, values), key in zip(candidates, keys):
+            item.directory = values["directory"]
+            item.file_name = values["file_name"]
+            item.base_path = values["base_path"]
+            item.path = values["path"]
+            item.abs_path = values["abs_path"]
+            item.exists = False
+            if item.collision_with:
+                reason = (
+                    f"Renamed to avoid a collision with "
+                    f"'{item.collision_with}'."
+                )
+            else:
+                reason = "Renamed because the file already exists."
+            item.notes.append(reason)
+            taken.add(key)
+        return
+    if _node_suffix_candidates(group, 2) is None:
+        reason = (
+            "cannot add a suffix because Blender appends socket "
+            "names to the node file name"
+        )
+    else:
+        reason = "could not find a free suffixed output path"
+    for item in group:
+        skip_plan(item, reason)
+
+
 def apply_node_overwrite_policy(plans, policy, headless=False, allow_existing=False):
     """Apply an overwrite policy to node output plans.
 
     Returns ``(plans, errors, conflicts, notes, skipped_collections)``.
     """
-    policy = (policy or "ASK").upper()
-    if policy not in OVERWRITE_POLICIES:
-        policy = "ASK"
-    errors = []
-    conflicts = []
-    notes = []
-    skipped = set()
-    taken = set()
-
-    if headless and policy == "ASK":
-        policy = "ERROR"
-        notes.append(
-            "Overwrite policy 'Ask' is not available in background mode; "
-            "using 'Error'."
-        )
-
-    def skip_plan(plan, reason):
-        plan.skip_reason = reason
-        skipped.add(plan.collection)
-        if policy in ("ERROR", "ASK"):
-            errors.append(
-                f"'{plan.collection}' node '{plan.node_name}': {reason}"
-            )
-
-    processed_suffix_groups = set()
-    for plan in plans:
-        if plan.per_socket and policy == "SUFFIX":
-            group_key = (plan.collection, plan.node_key)
-            if group_key in processed_suffix_groups:
-                continue
-            processed_suffix_groups.add(group_key)
-            group = [
-                item
-                for item in plans
-                if item.per_socket
-                and (item.collection, item.node_key) == group_key
-            ]
-            original_keys = [os.path.normcase(item.abs_path) for item in group]
-            if len(set(original_keys)) != len(original_keys):
-                for item in group:
-                    skip_plan(item, "multiple sockets write the same output file")
-                continue
-            conflict = any(
-                item.collision_with
-                or item.exists
-                or os.path.normcase(item.abs_path) in taken
-                for item in group
-            )
-            if not conflict:
-                for item in group:
-                    taken.add(os.path.normcase(item.abs_path))
-                continue
-            renamed = False
-            for index in range(2, 10002):
-                candidates = _node_suffix_candidates(group, index)
-                if candidates is None:
-                    break
-                keys = []
-                available = True
-                for _item, values in candidates:
-                    key = os.path.normcase(values["abs_path"])
-                    if (
-                        key in taken
-                        or key in keys
-                        or (values["abs_path"] and os.path.exists(values["abs_path"]))
-                    ):
-                        available = False
-                        break
-                    keys.append(key)
-                if not available:
-                    continue
-                for (item, values), key in zip(candidates, keys):
-                    item.directory = values["directory"]
-                    item.file_name = values["file_name"]
-                    item.base_path = values["base_path"]
-                    item.path = values["path"]
-                    item.abs_path = values["abs_path"]
-                    item.exists = False
-                    if item.collision_with:
-                        reason = (
-                            f"Renamed to avoid a collision with "
-                            f"'{item.collision_with}'."
-                        )
-                    else:
-                        reason = "Renamed because the file already exists."
-                    item.notes.append(reason)
-                    taken.add(key)
-                renamed = True
-                break
-            if not renamed:
-                if _node_suffix_candidates(group, 2) is None:
-                    reason = (
-                        "cannot add a suffix because Blender appends socket "
-                        "names to the node file name"
-                    )
-                else:
-                    reason = "could not find a free suffixed output path"
-                for item in group:
-                    skip_plan(item, reason)
-            continue
-
-        reason = ""
-        target_base = plan.base_path
-        target_path = plan.path
-        target_abs = plan.abs_path
-        target_exists = plan.exists
-
-        if plan.collision_with:
-            if policy == "SUFFIX":
-                target_base, target_path, target_abs = _unique_plan_path(
-                    plan, plan.extension, taken
-                )
-                target_exists = False
-                plan.notes.append(
-                    f"Renamed to avoid a collision with '{plan.collision_with}'."
-                )
-            elif policy == "SKIP":
-                reason = f"name collision with '{plan.collision_with}'"
-            else:
-                reason = f"output path collides with '{plan.collision_with}'"
-
-        if not reason and target_exists:
-            if policy == "ERROR":
-                reason = "file already exists"
-            elif policy == "SKIP":
-                reason = "file already exists"
-            elif policy == "SUFFIX":
-                target_base, target_path, target_abs = _unique_plan_path(
-                    plan, plan.extension, taken
-                )
-                target_exists = False
-                plan.notes.append("Renamed because the file already exists.")
-            elif policy == "ASK" and not allow_existing:
-                conflicts.append(plan)
-
-        key = os.path.normcase(target_abs)
-        if not reason and key in taken:
-            reason = "output path is used twice in this export"
-
-        if target_base != plan.base_path:
-            plan.file_name = os.path.basename(target_base)
-        plan.base_path = target_base
-        plan.path = target_path
-        plan.abs_path = target_abs
-        plan.exists = target_exists
-
-        if reason:
-            skip_plan(plan, reason)
-        else:
-            taken.add(key)
-
+    _policy, errors, conflicts, notes, skipped = _apply_overwrite_loop(
+        plans,
+        policy,
+        headless,
+        allow_existing,
+        extension_for=lambda plan: plan.extension,
+        apply_plan=_store_node_plan,
+        error_label=lambda plan: f"'{plan.collection}' node '{plan.node_name}'",
+        per_socket_suffix=_suffix_per_socket_group,
+    )
     return plans, errors, conflicts, notes, skipped
 
 

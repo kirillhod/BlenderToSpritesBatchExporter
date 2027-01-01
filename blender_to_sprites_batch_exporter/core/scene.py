@@ -143,7 +143,8 @@ def include_all(view_layer):
                 pass
 
 
-def isolate_collection_by_exclude(view_layer, target_collection, keep_collections=()):
+def isolated_layer_paths(view_layer, target_collection, keep_collections=()):
+    """Return ``(entries, include, found)`` for collection isolation."""
     root = view_layer.layer_collection
     target_id = target_collection.as_pointer()
     keep_ids = {c.as_pointer() for c in keep_collections if c is not None}
@@ -156,15 +157,23 @@ def isolate_collection_by_exclude(view_layer, target_collection, keep_collection
         if col is None:
             continue
         cid = col.as_pointer()
-        if cid == target_id or cid in keep_ids:
-            if cid == target_id:
-                found = True
-            for i in range(len(path) + 1):
-                include.add(path[:i])
-            for q, _ in entries:
-                if len(q) > len(path) and q[:len(path)] == path:
-                    include.add(q)
+        if cid != target_id and cid not in keep_ids:
+            continue
+        if cid == target_id:
+            found = True
+        for i in range(len(path) + 1):
+            include.add(path[:i])
+        for q, _ in entries:
+            if len(q) > len(path) and q[:len(path)] == path:
+                include.add(q)
 
+    return entries, include, found
+
+
+def isolate_collection_by_exclude(view_layer, target_collection, keep_collections=()):
+    entries, include, found = isolated_layer_paths(
+        view_layer, target_collection, keep_collections
+    )
     if not found:
         return False
 
